@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5eddc">
+  <meta name="description" content="An interactive journey through 250 years of communication technology, exploring how humans have developed different ways to reach each other across distance.">
+  <title>REACH. — 250 Years of Human Communication</title>
+  <link rel="icon" type="image/png" sizes="64x64" href="./media/reach-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="REACH.">
+  <meta property="og:title" content="REACH. — 250 Years of Human Communication">
+  <meta property="og:description" content="An interactive journey through 250 years of communication technology, exploring how humans have developed different ways to reach each other across distance.">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="ko_KR">
+  <meta property="og:image" content="./media/cover-1850-2100.jpg">
+  <meta property="og:image:alt" content="A postal envelope and a telephone handset joined visually by an orange cord">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="REACH. — 250 Years of Human Communication">
+  <meta name="twitter:description" content="An interactive journey through 250 years of communication technology, exploring how humans have developed different ways to reach each other across distance.">
+  <meta name="twitter:image" content="./media/cover-1850-2100.jpg">
+  <link rel="stylesheet" href="./src/style.css">
+  <link rel="stylesheet" href="./src/physical.css">
+  <link rel="stylesheet" href="./src/refinement.css">
+  <link rel="preload" as="image" href="./media/cover-1850-2100.jpg">
+  <link rel="preload" as="font" href="./media/fonts/barlow-condensed-black.woff2" type="font/woff2" crossorigin>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to exhibition</a>
+  <div id="app"><p class="brand-loading" role="status">REACH<span>.</span></p></div>
+  <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}</script>
+  <script type="module" src="./src/app.mjs"></script>
+</body>
+</html>
