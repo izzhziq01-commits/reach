@@ -210,6 +210,9 @@ try {
   await drag('handset',{duringMove:()=>screenshot('1985-handset-lifting')});
   await click('book');
   assert.ok((await page.locator('.address').innerText()).includes(recipient));
+  // Over a network the telephone photograph can still be loading; measure the dial after layout settles.
+  await page.waitForFunction(()=>[...document.querySelectorAll('.artifact img')].every(image=>image.complete),null,{timeout:20000});
+  await page.waitForTimeout(300);
   const digit=page.locator('.dial-digit[data-value="5"]');
   const hole=await digit.boundingBox(), wheel=await page.locator('[data-dial]').boundingBox();
   const center={x:wheel.x+wheel.width/2,y:wheel.y+wheel.height/2};
