@@ -13,7 +13,11 @@ const output=process.env.EXHIBITION_SCREENSHOTS || 'screenshots/refinement';
 if(capture)await mkdir(output,{recursive:true});
 const errors=[];
 page.on('pageerror',error=>errors.push(error.message));
-const click=(action,value)=>page.locator('[data-action="'+action+'"]'+(value?'[data-value="'+value+'"]':'')).first().click();
+const clickTarget=(action,value)=>page.locator('[data-action="'+action+'"]'+(value?'[data-value="'+value+'"]':'')).first().click();
+const click=async (action,value)=>{
+    if (['language','sound','reset-open'].includes(action)) await page.locator('.exhibit-menu-trigger').click();
+    return clickTarget(action,value);
+  };
 const {assist,grip,workbench}=artifactDriver(page);
 async function shot(name) {
   if (!capture) return;
@@ -68,6 +72,7 @@ try{
   await shot('mobile-ko-onboarding');
   await page.locator('[data-onboarding] [type="submit"]').click();
   await click('depart');
+  await click('enter-era');
   await shot('mobile-ko-1850-start');
   await touchDrag('pen');
   await page.locator('#draft').fill('언젠가 만나고 싶어요.');
@@ -82,6 +87,7 @@ try{
     await page.keyboard.down('Space');
     await page.locator('main[data-year="'+era.year+'"]').waitFor();
     await page.keyboard.up('Space');
+    await click('enter-era');
     for(const width of [320,390,768,1440]){
       await page.setViewportSize({width,height:844});
       await fits(width,era.year);
@@ -119,7 +125,7 @@ try{
       for(const stage of ['2','3','4'])await click('stage',stage);
       await click('transmit','sms');
       await click('skip-dispatch');
-      assert.match(await page.locator('[data-delivered]').innerText(),/15초/);
+      assert.match(await page.locator('[data-delivered]').innerText(),/10초/);
     }
     if(era.year===2100){
       await click('mode','compare');

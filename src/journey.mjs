@@ -14,7 +14,7 @@ export const postalRoute = {
 };
 export const nextPostalStop=elapsed=>postalRoute.stops.reduce((last,stop,i)=>elapsed>=stop.day*day?i:last,0);
 export const postalDay=(days,lang)=>lang==='ko'?days+'일차':'Day '+String(days).padStart(2,'0');
-const durations={1850:postalRoute.stops.at(-1).day*day,1870:20*minute,1985:12,2000:15,2005:3,2026:2,2040:1,2100:0};
+const durations={1850:postalRoute.stops.at(-1).day*day,1870:20*minute,1985:12,2000:10,2005:3,2026:2,2040:1,2100:0};
 
 export function scenarioFor(year,method) {
   const live=year===1985 || method==='video';

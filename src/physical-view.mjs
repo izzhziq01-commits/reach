@@ -7,7 +7,7 @@ const still = (kind,at,contents='',w) => `<i class="work-prop ${kind}" style="${
 const image = (file,extra='') => `<img src="./media/${file}" alt="" ${extra} draggable="false">`;
 const isolated = (name,extra='') => image('objects/'+name+'.webp',extra);
 const product = name => image('products/'+name+'.webp');
-const productSize = { magsafe:29.5, 'undock-ar':36, 'view-ar':36, 'case-tacit':21, 'position-tacit':21 };
+const productSize = { magsafe:29.5, 'undock-ar':36, 'view-ar':21, 'case-tacit':21, 'position-tacit':21 };
 const surface = {2026:'phone',2040:'glasses',2100:'cuff'};
 // Offsets and width ratios come from the registered product and accessory renders.
 function accessory(name, [x,y], width, dx,dy,ratio) {
@@ -15,6 +15,7 @@ function accessory(name, [x,y], width, dx,dy,ratio) {
 }
 const phoneAt = setups[2026][0].to;
 const glassesAt = setups[2040][0].from;
+const wearerAt = setups[2040][1].to;
 const cuffAt = setups[2100][0].from;
 
 const photo = (name,extra='') => `<img src="./media/physical/${name}.jpg" alt="" ${extra} draggable="false">`;
@@ -37,7 +38,8 @@ function object(id,t,chapter) {
     case 'inspect': return `<span class="grip-flip">${isolated('nokia-rear','class="front"')}${isolated('nokia-front','class="back"')}</span>`;
     case 'rear-cover': case 'close-cover': return isolated('nokia-rear');
     case 'remove-battery': case 'battery': return isolated('battery');
-    case 'undock-ar': case 'view-ar': return product('glasses');
+    case 'undock-ar': return product('glasses');
+    case 'view-ar': return image('products/glasses-front.png');
     case 'align-relay': return photo('aperture');
     case 'magsafe': return product('phone');
     case 'case-tacit': case 'position-tacit': return product('cuff');
@@ -98,8 +100,13 @@ function workspace(year,chapter,id,t) {
   if (year===2026) return accessory('phone-puck',phoneAt,productSize.magsafe,.0165,-.1508,.4711) +
     (id==='authenticate'?still('connected-phone',phoneAt,product('phone-charging'),productSize.magsafe):'');
   if (year===2040) {
-    if (id==='calibrate-ar') return still('optical-perspective',[500,260],'<i></i><i></i><i></i><i></i>');
-    return accessory('glasses-dock',glassesAt,productSize['undock-ar'],.0291,.082,1.2209);
+    // The wearer is in view from the first step, so the goal (glasses onto the head) is clear before the lift.
+    const dock=accessory('glasses-dock',glassesAt,productSize['undock-ar'],.0291,.082,1.2209);
+    const wearer=still('ar-wearer',wearerAt,image('products/glasses-wearer.png'),38);
+    if (id==='undock-ar') return dock+wearer;
+    const fitted=id==='calibrate-ar'?still('ar-fitted',wearerAt,image('products/glasses-front.png'),productSize['view-ar']):'';
+    const reveal=chapter.booting?image('products/glasses-reading-room-occupied.jpg','class="ar-pov-reveal"'):'';
+    return dock+wearer+fitted+reveal;
   }
   if (year===2070) {
     const aperture = id==='relay-on' ? [536,241] : [644,207];
@@ -116,24 +123,24 @@ export function physicalView(era,chapter,t) {
   const id=step.id;
   const locked=step.requiresDraft && !chapter.draft.trim();
   const grip = chapter.booting ? '' : `<button type="button" class="work-grip grip-${id}" data-grip="${id}" style="${placement(step.from,productSize[id] ?? sizes[id])}" aria-label="${t(...step.label)}" aria-describedby="work-instruction" ${locked?'disabled':''}>${object(id,t,chapter)}</button>`;
-  const marks = step.to ? `<i class="work-target ${step.slide?'slide-target':''}" data-drop style="${placement(step.to)}" aria-hidden="true">${step.slide?'↑':''}</i>` : '';
+  const marks = step.to ? `<i class="work-target ${step.slide?'slide-target':''}" data-drop ${locked?'hidden':''} style="${placement(step.to)}" aria-hidden="true">${step.slide?'↑':''}</i>` : '';
   const waypoint = step.waypoint ? `<i class="work-guide" data-waypoint style="${placement(step.waypoint)}" aria-hidden="true"></i>` : '';
   return `<figure class="workshop" data-setup="${id}">
-    <div class="workbench" data-workbench data-step="${id}" ${chapter.booting?'data-booting':''}>
-      ${surface[era.year]?`<img class="studio-surface" src="./media/products/${surface[era.year]}-surface.jpg" alt="" draggable="false">`:''}
-      <div class="work-parts">${workspace(era.year,chapter,id,t)}</div>
-      ${wire(step,step.from,true)}${marks}${waypoint}${grip}
-    </div>
     <figcaption class="work-caption">
       ${era.year===2000?`<small class="prep-count" data-prep>${t('Preparation','준비')} ${String(chapter.physical+1).padStart(2,'0')} / ${String(setups[2000].length).padStart(2,'0')}</small>`:''}
-      <p id="work-instruction">${chapter.booting?t('Starting up…','시작하는 중…'):t(...step.label)}</p>
+      <p id="work-instruction">${chapter.booting?(id==='calibrate-ar'?t('Entering spatial view…','착용자 시점으로 전환 중…'):t('Starting up…','시작하는 중…')):locked?t('Write your letter to unlock the fold.','편지를 쓰면 접을 수 있습니다.'):t(...step.label)}</p>
       <p data-work-status role="status"></p>
-      ${step.hint && !chapter.booting?`<p class="work-stage-hint">${t(...step.hint)}</p>`:''}
+      ${!chapter.booting && (step.hint || step.hold)?`<p class="work-stage-hint">${step.hint?t(...step.hint):t('Keep pressing until the indicator completes.','표시가 끝날 때까지 계속 누르세요.')}</p>`:''}
       <details class="work-assistance"><summary>${t('Controls','조작 도움말')}</summary>
         <span>${t('Drag the part, or focus it and press Enter for an assisted gesture.','부품을 끌거나, 부품에 초점을 맞추고 Enter로 조작할 수 있습니다.')}</span>
         ${step.waypoint?`<span>${t('Guide the part through the smaller ring first.','먼저 작은 안내 원을 지나가세요.')}</span>`:''}
         <button class="link-button" type="button" data-action="artifact-reset">${t('Reset setup','준비 초기화')}</button>
       </details>
     </figcaption>
+    <div class="workbench" data-workbench data-step="${id}" data-gesture="${step.hold?'hold':step.to?'drag':'press'}" ${chapter.booting?'data-booting':''}>
+      ${surface[era.year]?`<img class="studio-surface" src="./media/products/${surface[era.year]}-surface.jpg" alt="" draggable="false">`:''}
+      <div class="work-parts">${workspace(era.year,chapter,id,t)}</div>
+      ${wire(step,step.from,true)}${marks}${waypoint}${grip}
+    </div>
   </figure>`;
 }

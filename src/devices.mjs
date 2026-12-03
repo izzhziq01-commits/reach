@@ -28,17 +28,19 @@ export function useDevice(era, state, t, tr) {
 function rotary(s,{b,t}) {
   const digits = s.digits;
   return `<div class="rotary-interface">
-    <div class="row">${b('book','Address book','주소록','quiet','','aria-expanded="' + s.book + '"')}${s.stage === 0 ? b('stage','Lift receiver','수화기 들기','primary','1') : b('hang','Hang up','수화기 내려놓기','quiet')}</div>
-    ${s.book ? `<div class="address"><span>${recipientName(t)} · ${t('Boston','보스턴')}</span><strong>555–0135</strong><small>${t('Demonstration number · international exchange','시연 번호 · 국제 교환국')}</small></div>` : ''}
-    ${s.stage ? `<div class="dial-record"><output aria-label="${t('Dialled number','입력한 전화번호')}" aria-live="polite">${digits || '—'}</output></div>
-    <p class="hint">${t('Drag a digit clockwise to the stop, then release. You can also press a digit or use number keys.','숫자를 시계 방향으로 멈춤쇠까지 끈 뒤 놓아 보세요. 화면이나 키보드의 숫자키도 사용할 수 있습니다.')}</p>
+    <div class="row">${b('book',s.book?'Close address book':'Open address book',s.book?'주소록 닫기':'주소록 열기',!s.book&&!digits?'primary':'quiet','','aria-controls="dial-address" aria-expanded="' + s.book + '"')}${s.stage === 0 ? b('stage','Lift receiver','수화기 들기','primary','1') : b('hang','Hang up','수화기 내려놓기','quiet')}</div>
+    ${s.book ? `<div id="dial-address" class="address"><span>${recipientName(t)} · ${t('Boston','보스턴')}</span><strong>555–0135</strong><small>${t('Demonstration number · international exchange','시연 번호 · 국제 교환국')}</small></div>` : ''}
+    ${s.stage ? `${!s.book&&!digits?`<p class="dial-next">${t('Click the address book to find Minji’s number.','주소록을 열어 민지의 전화번호를 찾으세요.')}</p>`:''}<div class="dial-record"><output aria-label="${t('Dialled number','입력한 전화번호')}" aria-live="polite">${digits || '—'}</output></div>
+    ${s.book||digits?`<p class="device-instruction">${s.book && fictionalNumber.startsWith(digits) && digits.length<fictionalNumber.length
+      ? t('Drag the highlighted digit clockwise to the stop, then release.','강조된 숫자를 시계 방향으로 멈춤쇠까지 끈 뒤 놓으세요.')
+      : t('Drag each digit clockwise to the stop, or use the number keys.','숫자를 시계 방향으로 멈춤쇠까지 끌거나 숫자 키를 사용하세요.')}</p>`:''}
     <div class="row">${b('erase','Erase last digit','마지막 숫자 지우기','quiet','',''+(digits ? '' : 'disabled'))}${b('transmit','Call Minji','민지에게 전화','primary','call',digits.length === fictionalNumber.length ? '' : 'disabled')}</div>` : `<p class="hint">${t('Find Minji’s number and lift the receiver.','민지의 번호를 찾고 수화기를 들어 보세요.')}</p>`}
-    ${s.signal === 'wrong' ? `<p role="status">${t('That number doesn’t match the address book.','주소록에 적힌 번호와 다릅니다.')}</p>` : ''}
+    ${s.signal === 'wrong' ? `<p role="status">${t('The number doesn’t match. Open the address book and erase digits to correct it.','번호가 다릅니다. 주소록을 열고 숫자를 지워 고치세요.')}</p>` : ''}
   </div>`;
 }
 
 function draft(s,{b,t}, max=320, showCount=true) {
-  return `<label class="field"><span>${t('Invitation','초대 문구')}</span><textarea id="draft" data-field="draft" maxlength="${max}" rows="2" placeholder="${escape(t(...talk))}">${escape(s.draft)}</textarea></label>
+  return `<label class="field"><span>${t('Type your message','메시지를 입력하세요')}</span><textarea id="draft" data-field="draft" maxlength="${max}" rows="2" placeholder="${escape(t(...talk))}">${escape(s.draft)}</textarea></label>
   <div class="row draft-tools">${b('fill','Use sample or previous message','예시 또는 이전 메시지 사용','quiet')}${showCount ? `<output id="count">${s.draft.length} / ${max}</output>` : ''}</div>`;
 }
 
@@ -52,14 +54,14 @@ function sms(s,l) {
   ];
   const steps = [
     b('stage','Switch on','전원 켜기','primary','1'),
-    b('stage','Contacts','연락처','primary','2'),
+    b('stage','Open contacts','연락처 열기','primary','2'),
     b('stage','Minji','민지','primary','3'),
     b('stage','Write SMS','문자 작성','primary','4')
   ];
   return `<div class="sms-interface">
     <div class="lcd"><span>NOKIA 3310 / SMS</span>${s.stage < 4 ? `<strong>${instructions[s.stage]}</strong>` : `<output aria-live="polite">${escape(s.draft) || t('Write message','메시지 작성')}</output>`}</div>
     ${s.stage < 4 ? `<div class="row">${steps[s.stage]}${s.stage > 0 ? b('stage','Back','뒤로','quiet',String(s.stage-1)) : ''}</div>` : `
-    <p class="hint">${t('Repeated presses cycle letters. Pause briefly before another letter on the same key.','반복해서 누르면 글자가 바뀝니다. 같은 키로 다음 글자를 입력하려면 잠깐 기다리세요.')}</p>
+    <p class="hint">${t('Tap a number key repeatedly to choose a letter. Pause before entering another letter on the same key.','반복해서 누르면 글자가 바뀝니다. 같은 키로 다음 글자를 입력하려면 잠깐 기다리세요.')}</p>
     <details class="alternative" ${s.alt ? 'open' : ''}><summary>${s.longMessage?t('Shorten previous message','이전 메시지 줄이기'):t('Type instead','직접 입력하기')}</summary>${s.longMessage?`<p class="hint">${t('SMS allows 160 characters. Use the original below as a reference for a shorter message.','문자 메시지는 160자까지 보낼 수 있습니다. 아래 원문을 참고해 짧게 써 보세요.')}</p><blockquote>${escape(s.longMessage)}</blockquote>`:''}${draft(s,l,160,false)}</details>
     <div class="row sms-actions">${b('delete','Backspace','지우기','quiet')}<output id="count">${s.draft.length} / 160</output>${b('transmit','Send SMS','문자 보내기','primary','sms',s.draft.trim() ? '' : 'disabled')}</div>
     `}</div>`;
@@ -90,22 +92,21 @@ function modern(s,l) {
   const {t,b} = l;
   const methods = ['text','voice','video','group','location'];
   return `<div class="modern-interface"><div class="row modern-user"><span class="avatar" aria-hidden="true">M</span><strong>${recipientName(t)}</strong></div>
-    <p class="hint">${t('Choose how to reach Minji.','민지에게 연락할 방법을 골라 보세요.')}</p>
+    <p class="hint">${t('Tap a messaging option below to reach Minji.','아래에서 민지에게 연락할 방법을 누르세요.')}</p>
     <div class="row methods">${methods.map(method => button('method',t(...methodNames[method]), s.choice === method ? 'selected' : 'quiet',method,`aria-pressed="${s.choice === method}"`)).join('')}</div>
     ${!s.choice ? '' : s.choice === 'video' ? `<p>${t('Start a simulated call to share the invitation.','초대를 전하는 영상 통화를 시뮬레이션합니다.')}</p>${b('transmit','Start video call','영상 통화 시작','primary','video')}` :
       s.choice === 'voice' ? `<p>${t('Listen to a simulated voice invitation.','가상의 음성 초대를 들어 보세요.')}</p><div class="row">${b('voice','Preview voice note','음성 메시지 미리 보기','quiet')}${b('transmit','Send voice note','음성 메시지 보내기','primary','voice')}</div>${s.voice ? `<p class="hint" role="status">“${s.draft.trim()?escape(s.draft.trim()):t(...talk)}”</p>` : ''}` :
       s.choice === 'location' ? `<p>${t('Library entrance · suggested meeting place','도서관 입구 · 만남 장소 제안')}</p>${b('transmit','Share meeting invitation','장소가 담긴 초대 보내기','primary','location')}` :
-      `<p class="hint">${s.choice === 'group' ? t('Minji and friends','민지와 친구들') : t('Direct message','개인 메시지')}</p>${draft(s,l)}${b('transmit','Send invitation','초대 보내기','primary',s.choice,s.draft.trim()?'':'disabled')}`}
+      `${s.choice === 'group' ? `<p class="hint">${t('Minji and friends','민지와 친구들')}</p>` : ''}${draft(s,l)}${b('transmit','Send invitation','초대 보내기','primary',s.choice,s.draft.trim()?'':'disabled')}`}
   </div>`;
 }
 
 function spatial(s,l) {
   const {t,b} = l;
   return `<div class="spatial-interface">
-    <div class="spatial-marker"><span>+</span> <small>SIGHTLINE / 2040</small></div>
-    ${s.stage < 2 ? `<div class="spatial-target">${s.stage === 0 ? b('stage','Activate spatial display','공간 디스플레이 켜기','primary','1') : b('stage','Focus on Minji','민지에 초점 맞추기','primary','2')}</div>` :
-    `<div class="spatial-window"><p class="hint">${recipientName(t)} · ${t('Spatial channel ready','공간 채널 준비됨')}</p>
-    ${s.stage === 2 ? b('stage','Choose an invitation','초대 선택','primary','3') : `${draft(s,l)}
+    ${s.stage < 2 ? `<div class="spatial-target">${s.stage === 0 ? b('stage','Activate spatial display','공간 디스플레이 켜기','primary','1') : b('stage','Select Minji','민지 선택','primary','2')}</div>` :
+    `<div class="spatial-window">
+    ${s.stage === 2 ? b('stage','Write a message','메시지 쓰기','primary','3') : `${draft(s,l)}
     <div class="row">${b('assist','Suggest wording','다른 문구 제안','quiet')}${b('stage','Review draft','문구 검토','quiet','4',s.draft.trim()?'':'disabled')}</div>
     ${s.stage === 4 ? `<p class="hint">${t('Review or edit the wording above, then approve to transmit.','위 문구를 검토하거나 수정한 후 전송을 승인하세요.')}</p>
     <div class="row">${b('stage','Cancel review','검토 취소','quiet','3')}${b('transmit','Approve and send','승인 후 보내기','primary',s.assisted?'assisted':'spatial',s.draft.trim()?'':'disabled')}</div>` : ''}`}</div>`}
@@ -131,10 +132,9 @@ export { intentFields };
 
 function intention(s,{t,b}) {
   return `<div class="tacit-interface">
-    <p class="hint">${t('Build an intention from choices. This interface simulates sharing selected information.','선택지를 조합해 의도를 만들어 보세요. 선택한 정보의 공유를 시뮬레이션합니다.')}</p>
-    ${s.stage === 1 ? `<div class="intention-preview"><p class="eyebrow">${t('Intention preview','의도 미리 보기')}</p>
+    <p class="hint">${s.stage===1?t('Read the interpreted message, then approve or cancel.','해석된 메시지를 읽고 승인하거나 취소하세요.'):t('Select a recipient, intention and tone, then review the simulation.','받는 사람, 의도, 말투를 선택한 뒤 시뮬레이션을 검토하세요.')}</p>
+    ${s.stage === 1 ? `<div class="intention-preview">
     <label class="field"><span class="sr-only">${t('Edit transmitted wording','전달 문구 수정')}</span><textarea id="draft" data-field="draft" rows="2" maxlength="320">${escape(s.draft)}</textarea></label>
-    <p class="hint">${t('To','받는 사람')} · ${recipientName(t)}</p>
     <div class="row">${b('stage','Edit selections','선택 수정','quiet','0')}${b('intent-cancel','Cancel transmission','전송 취소','quiet')}${b('transmit','Approve transmission','전송 승인','primary','intent',s.draft.trim()?'':'disabled')}</div></div>` :
     `<div class="intent-slots">${intentFields.map(([field,label,choices]) => `<label class="field"><span>${t(...label)}</span><select data-field="${field}" id="intent-${field}"><option value="">${t('Select','선택')}</option>${choices.map((v,i)=>`<option value="${i}" ${s[field] === String(i) ? 'selected' : ''}>${t(...v)}</option>`).join('')}</select></label>`).join('')}</div>
     ${b('intent-preview','Review intention','의도 검토','primary','',intentFields.every(([field])=>s[field])?'':'disabled')}

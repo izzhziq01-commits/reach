@@ -35,7 +35,11 @@ await page.addInitScript(()=>{
 });
 
 const action = (id,value)=>page.locator('[data-action="'+id+'"]'+(value===undefined?'':'[data-value="'+value+'"]')).first();
-const click=(id,value)=>action(id,value).click();
+const clickTarget=(id,value)=>action(id,value).click();
+const click=async (action,value)=>{
+    if (['language','sound','reset-open'].includes(action)) await page.locator('.exhibit-menu-trigger').click();
+    return clickTarget(action,value);
+  };
 const title=year=>page.locator('main[data-year="'+year+'"]').waitFor();
 const overlay=page.locator('[data-travel]');
 const dispatch=page.locator('[data-transmission]');
@@ -55,11 +59,18 @@ async function screenshot(name,fullPage=true){
   });
   await page.screenshot({path:output+'/'+name+'.jpg',quality:86,type:'jpeg',fullPage});
 }
+async function enterExhibit(){
+  await click('enter-era');
+  assert.equal(await page.locator('.era-opening').isVisible(),false);
+  assert.equal(await page.locator('#era-exhibit').evaluate(node=>node===document.activeElement),true);
+}
 async function next(year){
   await page.locator('main').focus();
   await page.keyboard.down('Space');
   await title(year);
   await page.keyboard.up('Space');
+  await screenshot(year+'-intro',false);
+  await enterExhibit();
 }
 const stages=async (...values)=>{for(const value of values)await click('stage',value);};
 const sender="Ren & O’Hara <태양> 長名🌙";
@@ -110,6 +121,12 @@ try {
   assert.equal(eras.length,8);
   await assertNoConventionalNavigation();
   await screenshot('opening');
+  const menu=page.locator('#exhibit-menu');
+  assert.equal(await menu.isVisible(),false);
+  await page.locator('.exhibit-menu-trigger').press('Enter');
+  assert.equal(await menu.isVisible(),true);
+  await page.keyboard.press('Escape');
+  assert.equal(await menu.isVisible(),false);
   await click('start');
   const submit=page.locator('[data-onboarding] [type="submit"]');
   assert.equal(await page.locator('[data-onboarding] input').count(),2);
@@ -122,6 +139,8 @@ try {
   assert.ok((await page.locator('.departure').innerText()).includes(recipient));
   await screenshot('personalized-opening');
   await click('depart');
+  await screenshot('1850-intro',false);
+  await enterExhibit();
   await screenshot('1850-chapter');
   await page.keyboard.press('Space',{delay:155});
   await overlay.waitFor({state:'hidden'});
@@ -157,8 +176,9 @@ try {
   await title(1870);
   assert.equal(await overlay.isVisible(),false);
   await page.keyboard.up('Space');
-  await page.locator('[data-year-marker="2100"]').click();
+  assert.equal(await page.locator('button[data-year-marker], a[data-year-marker]').count(),0);
   await title(1870);
+  await enterExhibit();
   await screenshot('1870-binding');
   await drag('binding');
   assert.equal(await page.locator('.telegraph-work [data-morse-key]').count(),0);
@@ -238,12 +258,12 @@ try {
     assert.equal(await page.locator('#work-instruction').innerText(),instruction);
     await screenshot(asset);
   };
-  await prep(1,'Slide off the rear cover','nokia-initial');
+  await prep(1,'Drag the rear cover upward to slide it off','nokia-initial');
   await page.locator('.work-stage-hint').waitFor({state:'visible'});
   await drag('rear-cover',{wrong:[484,360]});
-  assert.match(await page.locator('[data-work-status]').innerText(),/Try the marked spot/);
+  assert.match(await page.locator('[data-work-status]').innerText(),/Follow the marked destination/);
   await drag('rear-cover',{duringMove:()=>screenshot('nokia-cover-sliding')});
-  await prep(2,'Insert the SIM card','nokia-cover-removed');
+  await prep(2,'Drag the SIM card into the marked metal slot','nokia-cover-removed');
   await drag('sim',{wrong:[719,140]});
   const simBounds=await grip('sim').boundingBox();
   await page.mouse.move(simBounds.x+simBounds.width/2,simBounds.y+simBounds.height/2);
@@ -256,15 +276,15 @@ try {
   assert.equal(await page.locator('[data-grab]').count(),0);
   await click('mode','inside');
   await click('mode','use');
-  await prep(2,'Insert the SIM card','nokia-sim-recovered');
+  await prep(2,'Drag the SIM card into the marked metal slot','nokia-sim-recovered');
   await drag('sim',{afterMove:()=>screenshot('nokia-sim-install')});
-  await prep(3,'Insert the battery','nokia-sim-seated');
+  await prep(3,'Drag the battery into the marked compartment','nokia-sim-seated');
   await drag('battery',{afterMove:()=>screenshot('nokia-battery-install')});
-  await prep(4,'Close the rear cover','nokia-battery-seated');
+  await prep(4,'Drag the cover back over the handset','nokia-battery-seated');
   await drag('close-cover',{afterMove:()=>screenshot('nokia-cover-replacing')});
-  await prep(5,'Turn the phone over','nokia-cover-replaced');
+  await prep(5,'Drag the phone right to reveal the keypad','nokia-cover-replaced');
   await drag('inspect');
-  await prep(6,'Hold the power button','nokia-front');
+  await prep(6,'Hold the small power button at the top until the phone starts','nokia-front');
   await press('power',760);
   await screenshot('nokia-startup');
   for(const value of [2,3,4])await page.locator('.menu-key[data-value="'+value+'"]').click();
@@ -311,12 +331,18 @@ try {
   await next(2040);
   await screenshot('2040-docked');
   await drag('undock-ar',{duringMove:()=>screenshot('2040-lifting')});
+  assert.equal(await page.locator('.ar-wearer').isVisible(),true);
+  await drag('view-ar',{wrong:[520,380]});
+  assert.match(await page.locator('[data-work-status]').innerText(),/between the wearer’s eyes/);
   await drag('view-ar',{afterMove:async()=>{
     assert.equal(await workbench.getAttribute('data-aligned'),'true');
     await screenshot('2040-aligned');
   }});
+  assert.equal(await page.locator('.ar-fitted').isVisible(),true);
+  assert.match(await page.locator('#work-instruction').innerText(),/Frame fitted/);
   await screenshot('2040-field-calibration');
   await press('calibrate-ar',820);
+  await page.locator('.wearer-view img[src$="glasses-reading-room-occupied.jpg"]').waitFor();
   await screenshot('2040-activated');
   await stages(2,3);
   await click('assist');
@@ -347,7 +373,7 @@ try {
   await page.keyboard.down('Space');
   await page.locator('.ending-page').waitFor();
   await page.keyboard.up('Space');
-  assert.match((await page.locator('.ending-heading h1').innerText()).toUpperCase(),/^ONE MESSAGE\.\s+250 YEARS\.$/);
+  assert.match((await page.locator('.ending-heading h1').innerText()).toUpperCase(),/^ONE MESSAGE\.\s+EIGHT ERAS\.\s+250 YEARS\.$/);
   assert.equal((await page.locator('.closing-tagline').innerText()).replace(/\s+/g,' '),enTagline);
   assert.equal(await page.locator('.closing-signature strong').innerText(),'REACH.');
   assert.deepEqual(await page.locator('.ending-heading .person-name').allTextContents(),[sender,recipient]);

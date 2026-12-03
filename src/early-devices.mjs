@@ -21,7 +21,8 @@ export function earlyDevice(year, s, {t,b,escape}) {
           }).join('')}</span>
         </li>`).join('')}</ol>
       ${ready?b('transmit','MEET · Send telegram','MEET · 전보 보내기','morse-tape tape-send','telegram'):
-        `<output class="morse-tape" aria-live="polite">${[...s.morse,s.marks].filter(Boolean).map(part=>[...part].map(glyph).join(' ')).join(' / ') || '······'}</output>
+        `<div class="morse-legend"><span><b>·</b> ${t('DOT · SHORT TAP','점 · 짧게 누르기')}</span><span><b>—</b> ${t('DASH · LONG HOLD','선 · 길게 누르기')}</span></div>
+        <output class="morse-tape" aria-live="polite">${[...s.morse,s.marks].filter(Boolean).map(part=>[...part].map(glyph).join(' ')).join(' / ') || '······'}</output>
         <p id="morse-prompt" class="morse-prompt" role="status">${s.signal==='code'?`<span>${t('Try again.','다시 입력하세요.')}</span> `:''}${expected==='-'?t('Hold the ivory key for a dash.','긴 신호를 보내려면 상아색 손잡이를 길게 누르세요.'):t('Tap the ivory key for a dot.','짧은 신호를 보내려면 상아색 손잡이를 톡 누르세요.')}</p>
         <details class="morse-assist" ${s.morseAssist?'open':''}><summary>${t('Alternative controls','다른 입력 방법')}</summary>
           <p>${t('Tap or hold Enter on the key, or enter a signal below.','손잡이에 초점을 두고 Enter를 짧게 또는 길게 누르거나 아래 버튼을 사용하세요.')}</p>

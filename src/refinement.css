@@ -215,7 +215,7 @@
 .work-caption .prep-count{grid-column:1;font:750 .65rem/1.2 var(--mono);text-transform:uppercase;letter-spacing:.08em;margin:0 0 .15rem}
 .work-caption:has(.prep-count) #work-instruction{grid-row:2}
 .work-caption:has(.prep-count) [data-work-status]{grid-row:3}
-.work-caption .work-stage-hint{grid-column:1;grid-row:4;color:#265557;font-weight:500;visibility:hidden;animation:show-prep-hint 0s 4.5s forwards}
+.work-caption .work-stage-hint{grid-column:1;grid-row:4;color:inherit;font-weight:500;visibility:visible}
 .workshop:has([data-grab]) .work-stage-hint{animation:none}
 @keyframes show-prep-hint{to{visibility:visible}}
 .workbench[data-step="rear-cover"] .grip-rear-cover{filter:drop-shadow(1px 2px 2px #1d5055a0)}

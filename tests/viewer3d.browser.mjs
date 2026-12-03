@@ -28,7 +28,11 @@ async function open(options = {}, init) {
   });
   if (init) await page.addInitScript(init);
   await page.goto(origin);
-  const click = (action, value) => page.locator(`[data-action="${action}"]` + (value === undefined ? '' : `[data-value="${value}"]`)).first().click();
+  const clickTarget=(action, value) => page.locator(`[data-action="${action}"]` + (value === undefined ? '' : `[data-value="${value}"]`)).first().click();
+  const click=async (action,value)=>{
+    if (['language','sound','reset-open'].includes(action)) await page.locator('.exhibit-menu-trigger').click();
+    return clickTarget(action,value);
+  };
   await click('start');
   await click('fictional');
   await click('depart');

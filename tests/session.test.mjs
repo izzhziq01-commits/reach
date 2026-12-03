@@ -153,7 +153,7 @@ test('typed connectors recover from mismatches and guided assembly follows the p
 
 
 test('delivery scenarios use one outbound duration with distinct connection times', ()=>{
-  assert.deepEqual(eras.map(era=>scenarioFor(era.year).seconds),[1209600,1200,12,15,3,2,1,0]);
+  assert.deepEqual(eras.map(era=>scenarioFor(era.year).seconds),[1209600,1200,12,10,3,2,1,0]);
   assert.ok(scenarioFor(1985).live);
   assert.equal(scenarioFor(2026,'video').seconds,8);
   assert.ok(scenarioFor(2026,'video').live);

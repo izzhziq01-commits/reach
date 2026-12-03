@@ -108,7 +108,7 @@ export function createManipulation(root,{configured,ready,complete,refuse}) {
       else {
         clear();
         if (accepted) complete(g.step);
-        else refuse();
+        else refuse(g.step);
       }
     }
     frame=requestAnimationFrame(animate);

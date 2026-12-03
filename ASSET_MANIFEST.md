@@ -123,3 +123,7 @@ Current interactive artwork is under `public/media/products/` and `public/media/
 - **2005.** IEC C13 and RJ-45 connector photographs by Boivie and David Monniaux serve as source references for the original rendered plugs and chassis. The rear panel and its seated connectors use the same camera and case geometry. [IEC reference](https://commons.wikimedia.org/wiki/File:SANS_164-2_IEC_60320_C13_cable.jpg) · [Ethernet reference](https://commons.wikimedia.org/wiki/File:Ethernet_RJ45_connector_p1160054.jpg) · [OptiPlex GX620 guide](https://dl.dell.com/manuals/all-products/esuprt_desktop/esuprt_optiplex_desktop/optiplex-gx620_user%27s%20guide_en-us.pdf)
 
 `scripts/render-products.py` creates the product frames in Blender. Its default pass builds the phone, glasses and cuff. The `--studio`, `--details` and `--desktop` passes produce the unoccupied surfaces, historical small props and desktop hardware. Run the passes into the same output folder. Use `scripts/package-product-plates.py OUT` to produce the web-ready files and print the registration measurements. `scripts/prepare-photo-layers.py` bakes the photographic mattes with Pillow, NumPy and SciPy.
+
+### 2040 wearer view
+
+`products/glasses-wearer.png` is a generated portrait of a fictional adult. `products/glasses-front.png` is a generated frontal fitting plate based on the existing fictional glasses render. `products/glasses-reading-room-occupied.jpg` adds two generated library visitors to the existing room composition. The wearer view is a pre-rendered simulation.

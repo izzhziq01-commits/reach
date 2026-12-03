@@ -24,6 +24,7 @@ let speech;
 let suppressDigitClick = false;
 let morsePress, holdPointer, anatomyPointer, anatomyFrame, dispatch;
 let spaceDown = false;
+let enterTravel = false;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const preloaded = new Map();
 let lastTravelPair = '';
@@ -48,9 +49,19 @@ const manipulation = createManipulation(root,{
   configured:()=>s.view==='chapter' && s.mode==='use' ? currentSetup(current().year,state()) : undefined,
   ready:()=>!traveler.active() && !traveler.held() && !dispatch && !state().busy && !state().booting,
   complete:completeSetup,
-  refuse() {
+  refuse(step) {
     const live = root.querySelector('[data-work-status]');
-    if (live) live.textContent = t('The part returned to its rest position. Try the marked spot.','부품을 원래 위치로 돌려놓았습니다. 표시된 위치에 맞춰 보세요.');
+    const bench=live?.closest('.workshop')?.querySelector('[data-workbench]');
+    if (bench) {
+      const retries=Number(bench.dataset.attempts || 0)+1;
+      bench.dataset.attempts=retries;
+      bench.toggleAttribute('data-demonstrate',retries>=2);
+    }
+    if (live) live.textContent = step.hold
+      ? t('Hold a little longer until the indicator completes.','표시가 끝날 때까지 조금 더 길게 누르세요.')
+      : step.id==='view-ar'?t('Try again. Drop the bridge of the glasses on the ring between the wearer’s eyes.','다시 시도하세요. 안경의 코받침을 착용자의 두 눈 사이 원에 맞추세요.')
+        : step.to?t('Try again. Follow the marked destination.','다시 시도하세요. 표시된 위치에 맞춰 보세요.')
+        :t('Try again. Press the marked part.','다시 시도하세요. 표시된 부품을 누르세요.');
   }
 });
 
@@ -202,7 +213,8 @@ function render(focus = false) {
     const matching = [...root.querySelectorAll('[data-action], [data-field]')].find(element =>
       (action && element.dataset.action === action && element.dataset.value === value) ||
       (field && element.dataset.field === field));
-    if (lever) (root.querySelector('[data-morse-key]') || root.querySelector('.tape-send'))?.focus({preventScroll:true});
+    if (active?.closest('#exhibit-menu')) root.querySelector('.exhibit-menu-trigger')?.focus({preventScroll:true});
+    else if (lever) (root.querySelector('[data-morse-key]') || root.querySelector('.tape-send'))?.focus({preventScroll:true});
     else if (range) root.querySelector('[data-explode-range]')?.focus({preventScroll:true});
     else if (matching && !matching.disabled) matching.focus({ preventScroll: true });
     else if (active?.closest('#main')) {
@@ -252,6 +264,7 @@ function navigate(view) {
 function go(index) {
   s.index = index;
   s.mode = 'use';
+  s.exhibitEntered = false;
   const chapter=state();
   if (!chapter.visited && index>0 && s.message) {
     if (current().year===2000 && s.message.length>160) chapter.longMessage=s.message;
@@ -578,6 +591,16 @@ function perform(action,value) {
       preferences.language = t('ko','en');
       try { localStorage.setItem('disconnected-language',preferences.language); } catch {}
       break;
+    case 'close-menu':
+      root.querySelector('#exhibit-menu')?.hidePopover();
+      root.querySelector('.exhibit-menu-trigger')?.focus();
+      return;
+    case 'enter-era': {
+      s.exhibitEntered = true;
+      render(true);
+      root.querySelector('#era-exhibit')?.focus({preventScroll:true});
+      return;
+    }
     case 'home': return navigate('home');
     case 'start': return navigate('onboarding');
     case 'fictional':
@@ -724,7 +747,16 @@ root.addEventListener('input',e=>{
   const ink = root.querySelector('[data-letter-ink]');
   if (ink) {
     ink.textContent=ch.draft;
-    root.querySelector('[data-grip="fold"]').disabled=!ch.draft.trim();
+    const fold=root.querySelector('[data-grip="fold"]');
+    if (fold) {
+      fold.disabled=!ch.draft.trim();
+      const destination=root.querySelector('[data-drop]');
+      if (destination) destination.hidden=fold.disabled;
+      const instruction=root.querySelector('#work-instruction');
+      if (instruction) instruction.textContent=fold.disabled
+        ? t('Write your letter to unlock the fold.','편지를 쓰면 접을 수 있습니다.')
+        : fold.getAttribute('aria-label');
+    }
   }
   const physicalLCD = root.querySelector('.hardware-lcd');
   if (physicalLCD) physicalLCD.textContent = ch.draft || t('New message','새 메시지');
@@ -785,10 +817,15 @@ document.addEventListener('keydown', e => {
     if (!e.repeat) startMorse(e.target,null);
     return;
   }
+  if (e.key==='Enter' && e.target.matches?.('[data-hold]')) {
+    e.preventDefault();
+    if (!e.repeat && !spaceDown && holdPointer===undefined) enterTravel=startTravel();
+    return;
+  }
   if (space && !isEditable(e.target)) {
-    if (s.view==='chapter' && (e.target.closest('#main') || traveler.held() || e.target===document.body)) {
+    if (s.view==='chapter' && (e.target.closest('#main') && !e.target.closest('[data-action="enter-era"]') || traveler.held() || e.target===document.body)) {
       e.preventDefault();
-      if (first && holdPointer === undefined) startTravel();
+      if (first && !enterTravel && holdPointer === undefined) startTravel();
       return;
     }
   }
@@ -803,10 +840,11 @@ document.addEventListener('keydown', e => {
 });
 
 document.addEventListener('keyup',e=>{
+  if(e.key==='Enter' && enterTravel) { enterTravel=false; e.preventDefault(); traveler.release(); return; }
   if(e.key==='Enter' && morsePress?.pointer===null) { e.preventDefault(); endMorse(); return; }
   if (e.code!=='Space') return;
   spaceDown = false;
-  if(traveler.held() && holdPointer===undefined) {
+  if(traveler.held() && !enterTravel && holdPointer===undefined) {
     e.preventDefault();
     traveler.release();
   }
@@ -895,6 +933,7 @@ function interrupt() {
   lastAction = null;
   holdPointer = anatomyPointer = undefined;
   spaceDown = false;
+  enterTravel = false;
   if (morsePress) delete morsePress.target.dataset.pressed;
   morsePress = undefined;
   if (drag) drag.wheel.style.transform = '';

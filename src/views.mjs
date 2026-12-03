@@ -29,20 +29,18 @@ function timeline(s,t,tr) {
   return `<nav class="timeline shell" aria-label="${t('Exhibition chapters','전시 타임라인')}">${group(0,boundary,'documented','history')}${group(boundary,eras.length,'speculative','future')}</nav>`;
 }
 
-function header(preferences,t,tr,ending=false) {
-  return `<header class="site-header shell">
-    ${ending?'<span class="brand"><span class="wordmark-slash" aria-hidden="true">/</span><strong>REACH<span>.</span></strong></span>':`<button type="button" class="brand" data-action="home" aria-label="REACH. ${t('Home','홈')}"><span class="wordmark-slash" aria-hidden="true">/</span><strong>REACH<span>.</span></strong></button>`}
-    <span class="header-range">1850<span> / </span>2100</span>
-    <div class="header-actions">
-      ${button('sound',`<span class="sound-bars ${preferences.sound?'on':''}" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>${tr(preferences.sound?'soundOn':'soundOff')}</span>`,'header-button','',`aria-pressed="${preferences.sound}" aria-label="${tr(preferences.sound?'soundOn':'soundOff')}"`)}
-      ${button('language',`<span class="${preferences.language==='en'?'language-active':''}">EN</span><span aria-hidden="true">/</span><span class="${preferences.language==='ko'?'language-active':''}">KR</span>`,'header-button','',`aria-label="${tr('change')}"`)}
-      ${ending?'':button('reset-open',tr('reset'),'header-button reset-button')}
-    </div>
+function header(preferences,t,tr,view) {
+  return `<header class="exhibit-tools">
+    ${view==='home'?'':`<button type="button" class="brand" data-action="home" aria-label="REACH. ${t('Home','홈')}"><strong>REACH<span>.</span></strong></button>`}
+    <button type="button" class="exhibit-menu-trigger" popovertarget="exhibit-menu">${t('Menu','메뉴')}</button>
+    <nav id="exhibit-menu" class="exhibit-menu" popover aria-label="${t('Exhibition menu','전시 메뉴')}">
+      ${button('close-menu',t('Close menu','메뉴 닫기'),'menu-close')}
+      ${button('sources',t('About REACH.','REACH. 소개'),'quiet')}
+      ${button('sound',tr(preferences.sound?'soundOn':'soundOff'),'quiet','',`aria-pressed="${preferences.sound}"`)}
+      ${button('language',preferences.language==='en'?'한국어':'English','quiet')}
+      ${button('reset-open',t('Restart exhibition','전시 다시 시작'),'quiet')}
+    </nav>
   </header>`;
-}
-
-function footer(t,tr) {
-  return `<footer class="site-footer shell"><span>${t('Visual Communication Design · Final Exhibition 2026','시각디자인 · 2026 기말 전시')}</span>${button('sources',tr('about'),'link-button')}</footer>`;
 }
 
 function home(t,tr) {
@@ -94,7 +92,7 @@ function departure(s,t) {
 }
 
 function modeTabs(mode,t,tr) {
-  return `<nav class="modes" aria-label="${t('Exhibition modes','전시 모드')}">${['use','inside','compare'].map(id=>button('mode',tr(id),id === mode?'active':'',id,`aria-pressed="${id===mode}"`)).join('')}</nav>`;
+  return `<nav class="modes" aria-label="${t('Exhibition modes','전시 모드')}">${['use','inside','compare'].map(id=>button('mode',id==='use'&&mode!=='use'?t('Back to device','기기로 돌아가기'):tr(id),id === mode?'active':'',id,`aria-pressed="${id===mode}"`)).join('')}</nav>`;
 }
 
 function chapter(s,t,tr) {
@@ -106,13 +104,23 @@ function chapter(s,t,tr) {
   const phone=era.year===2000;
   const opened=state.opened;
   const setup = currentSetup(era.year,state);
+  const spatial = era.year===2040 && !setup && s.mode==='use';
   const preparing = s.mode==='use' && Boolean(setup);
-  return `<main id="main" tabindex="-1" class="chapter" data-year="${era.year}" data-mode="${s.mode}">
-    <div class="chapter-top shell"><p><span>${era.future?tr('speculative'):era.year===2026?t('Contemporary','동시대'):t('Historical scenario','역사적 사례')}</span><span>${numeral(s.index)} / ${eras.length}</span></p>${modeTabs(s.mode,t,tr)}</div>
+  return `<main id="main" tabindex="-1" class="chapter" ${s.exhibitEntered?'data-exhibit-entered':''} data-year="${era.year}" data-mode="${s.mode}">
+    <section class="era-opening" ${s.exhibitEntered?'hidden':''} aria-label="${t('Era introduction','시대 소개')}">
+      ${media(era.image,'',true)}
+      <div class="era-opening-copy shell">
+        <p class="era-year">${era.year}</p>
+        <h2>${t(...era.title)}</h2>
+        <p class="era-premise">${t(...era.intro)}${era.future?` <span>${t('This exhibit imagines a possible future.','가능한 미래를 상상한 전시입니다.')}</span>`:''}</p>
+        ${button('enter-era',t('Enter the exhibit','전시 체험'),'era-entry')}
+      </div>
+    </section>
+    <div id="era-exhibit" tabindex="-1" class="chapter-top shell">${modeTabs(s.mode,t,tr)}</div>
     ${s.mode==='compare'? `<div class="shell">${timeComparison(s.chapters,eras,t)}</div>` : `
-    <div class="chapter-grid shell ${s.mode} ${preparing?'preparing':''}" data-open="${opened}">
+    <div class="chapter-grid shell ${s.mode} ${spatial?'wearer-view':''} ${preparing?'preparing':''}" data-open="${opened}">
       <div class="chapter-copy"><h1><span>${era.year}</span><strong>${t(...era.title)}</strong></h1>
-      ${s.mode==='use'? `<p>${t(...era.intro)}</p>` : ''}</div>
+      ${s.mode==='use'? `<p class="exhibit-recipient"><span>${t('To','받는 사람')}</span><strong class="person-name">${t('Minji','민지')}</strong>${era.year===1850?'<small>Liverpool → Boston</small>':''}</p>` : ''}</div>
       ${s.mode==='inside'?anatomy(era,state,t,tr):preparing?`
       ${physicalView(era,state,t)}
       ${setup.requiresDraft ? `<div class="device-panel letter-compose">
@@ -122,10 +130,10 @@ function chapter(s,t,tr) {
       ${phone ? button('mode',t('Explore inside','내부 살펴보기'),'artifact-anatomy setup-anatomy','inside') : ''}
       ` : `
       <figure class="artifact ${phone?'phone-art':''}">
-        ${phone?phoneArtifact(state,t,opened):era.year===1870?telegraphArtifact(t,!state.delivery && state.morse.length<4, state.marks.length + state.morse.join('').length):era.year===1985?rotaryArtifact(state,t):era.year===2040?media('products/glasses-surface','',true):media(era.year===2100?'products/cuff-active':era.image,t(...era.device),true)}
-        ${era.year===2040?'<i class="spatial-viewpoint" aria-hidden="true"></i>':''}
+        ${phone?phoneArtifact(state,t,opened):era.year===1870?telegraphArtifact(t,!state.delivery && state.morse.length<4, state.marks.length + state.morse.join('').length):era.year===1985?rotaryArtifact(state,t):era.year===2040?media('products/glasses-reading-room-occupied',t('Visitors reading and browsing in a sunlit library','햇빛이 드는 도서관에서 책을 읽고 고르는 사람들'),true):media(era.year===2100?'products/cuff-active':era.image,t(...era.device),true)}
+
         ${era.year===1995 && state.completed?`<button class="pager-received" type="button" data-action="page-inspect" aria-label="${t('Inspect the callback number','회신 번호 살펴보기')}">${escape(state.digits)}</button>`:''}
-        <figcaption>${t(...era.device)}</figcaption>
+        ${spatial?`<figcaption>${t('Simulated wearer view','착용자 시점 시뮬레이션')}</figcaption>`:''}
         ${phone?button('mode',t('Explore inside','내부 살펴보기'),'artifact-anatomy','inside'):''}
       </figure>
       <div class="device-panel">
@@ -135,7 +143,7 @@ function chapter(s,t,tr) {
     </div>`}
     <nav class="chapter-nav shell" aria-label="${t('Move between eras','시대 이동')}">
       ${previous?button('previous',t('‹ Previous era','‹ 이전 시대'),'direction'):'<span></span>'}
-      <div class="hold-cue">${canHold?`<button type="button" class="hold-key" data-hold aria-keyshortcuts="Space" aria-describedby="hold-instruction"><span>${t('Space','스페이스')}</span><i></i></button><span id="hold-instruction">${final?t('Hold Space to view the comparison','스페이스를 길게 눌러 전달 시간을 비교하세요'):t('Hold Space to travel','스페이스를 길게 눌러 이동')}</span>`:`<span>${t('Deliver the intention to unlock the final hold.','의도를 전달하면 마지막 이동이 열립니다.')}</span>`}</div>
+      <div class="hold-cue">${canHold?`<button type="button" class="hold-key" data-hold aria-keyshortcuts="Space Enter" aria-describedby="hold-instruction"><span>${t('Space','스페이스')}</span><i></i></button><span id="hold-instruction">${final?t('Hold Space to view the comparison','스페이스를 길게 눌러 전달 시간을 비교하세요'):t('Hold Space to enter the next era. On touch, hold the button.','다음 시대로 가려면 스페이스 또는 화면의 버튼을 길게 누르세요.')}</span>`:`<span>${t('Deliver the intention to unlock the final hold.','의도를 전달하면 마지막 이동이 열립니다.')}</span>`}</div>
       <span></span>
     </nav>
     </main>`;
@@ -176,7 +184,7 @@ function modelStudy(era,s,t,tr) {
   const references = [...era.source, ...(era.year===1870?['chesterKey']:era.year===1985?['rotaryOperating','rotaryRest']:[])];
   return `<section class="anatomy model-anatomy">
     ${studySwitch(era.year,s,t)}
-    <div class="anatomy-top"><p class="eyebrow red">${concept?t('Conceptual component study','콘셉트 구성 요소'):t('Functional system · 3D','작동 구조 · 3D')}</p><span>${t(...era.device)}</span></div>
+    <div class="anatomy-top"><p class="anatomy-instruction">${t('Drag to turn the model. Select a numbered part to learn about it.','모델을 끌어 돌리고 번호를 선택해 부품을 살펴보세요.')}</p><span>${t(...era.device)}</span></div>
     <div class="anatomy-stage viewer-stage">
       <div class="viewer3d" data-viewer3d tabindex="0" role="group" aria-label="${t('3D model. Drag or use the arrow keys to turn it.','3D 모델. 끌거나 화살표 키로 돌려 보세요.')}" aria-describedby="viewer3d-caption">
         ${era.components.map((part,i)=>`<button type="button" class="viewer3d-pin ${s.component===i?'selected':''}" data-action="component" data-value="${i}" data-pin="${i}" aria-label="${t(...part.title)}">${i+1}</button>`).join('')}
@@ -206,7 +214,7 @@ function anatomy(era,s,t,tr) {
   const references = [...era.source, ...(era.year===2000?['nokiaGreyFront','nokiaGreyInner','nokiaGuide','nokiaService']:era.year===1870?['chesterKey']:era.year===1985?['rotaryOperating','rotaryRest']:[]), ...(photo?.source && !era.source.includes(photo.source) ? [photo.source] : []), ...(era.year === 2026 ? ['iphonePhoto','iphoneSpecs'] : [])];
   return `<section class="anatomy">
     ${studySwitch(era.year,s,t)}
-    <div class="anatomy-top"><p class="eyebrow red">${heading}</p><span>${t(...era.device)}</span></div>
+    <div class="anatomy-top"><p class="anatomy-instruction">${heading}</p><span>${t(...era.device)}</span></div>
     <div class="anatomy-stage ${open?'opened':''} ${s.zoom?'zoomed':''}">
       ${photo ? photo.layers ? `<figure class="photo-study layered"><div class="photo-wrap layer-stage ${s.isolate?'isolated':''}" style="--specimen:${s.explode===0?1:0}" data-exploded="${s.explode}" data-selected="${s.component}" ${s.explode>=70 ? 'data-markers' : ''}>
         ${media(photo.assembled,t('Assembled Nokia 3310','조립 상태의 노키아 3310'))}${nokiaLayers(s.component)}<div class="layer-markers">${hotspots}</div>
@@ -248,7 +256,7 @@ function transmissionOverlay(t) {
       <footer class="transmission-foot">
         <div><small>${t('From','보낸 사람')}</small><strong class="person-name" data-dispatch-from></strong></div>
         <div><small data-dispatch-recipient-label>${t('To','받는 사람')}</small><strong class="person-name" data-dispatch-to></strong></div>
-        ${button('skip-dispatch',t('Skip animation','애니메이션 건너뛰기'),'quiet','', 'data-dispatch-skip')}
+        ${button('skip-dispatch',t('Show delivery result','전달 결과 보기'),'quiet','', 'data-dispatch-skip')}
       </footer>
     </div>
   </section>`;
@@ -270,7 +278,7 @@ function ending(s,t,tr) {
   }).join('');
   return `<main id="main" tabindex="-1" class="ending-page shell">
     <header class="ending-heading">
-      <h1><span>${t('One message.','하나의 메시지.')}</span><span>${t('250 years.','250년.')}</span></h1>
+      <h1><span>${t('One message.','하나의 메시지.')}</span><span>${t('Eight eras.','여덟 개의 시대.')}</span><span>${t('250 years.','250년.')}</span></h1>
       <p><b class="person-name">${escape(s.profile.sender)}</b><span aria-hidden="true"> → </span><span class="sr-only">${t(' to ','에서 ' )}</span><b class="person-name">${escape(s.profile.recipient)}</b></p>
     </header>
     ${timeComparison(s.chapters,eras,t,true)}
@@ -296,6 +304,6 @@ function sources(t,tr) {
 export function renderView(s,p,t,tr) {
   const pages = { home, onboarding:t=>onboarding(s,t), departure:t=>departure(s,t), chapter: (t,tr)=>chapter(s,t,tr),
     ending: (t,tr)=>ending(s,t,tr), sources };
-  return header(p,t,tr,s.view==='ending')+pages[s.view](t,tr)+timeline(s,t,tr)+footer(t,tr)+travelOverlay()+transmissionOverlay(t)+
+  return header(p,t,tr,s.view)+pages[s.view](t,tr)+`<div class="sr-only">${timeline(s,t,tr)}</div>`+travelOverlay()+transmissionOverlay(t)+
     `<dialog id="reset-dialog" aria-labelledby="reset-title"><h2 id="reset-title">${tr('restart')}</h2><p>${t('Clear this visitor’s choices and return to the opening?','이번 관람의 선택을 지우고 시작 화면으로 돌아갈까요?')}</p><div class="row">${button('reset-close',tr('cancel'),'quiet')}${button('reset',tr('reset'),'primary')}</div></dialog>`;
 }
