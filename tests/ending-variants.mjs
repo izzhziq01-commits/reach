@@ -14,7 +14,9 @@ try{
     await page.locator('main[data-year="'+year+'"]').waitFor();
     await page.keyboard.up('Space');
   }
-  for(const id of ['start','fictional','depart'])await click(id);
+  await click('start');
+  await page.locator('[data-profile="sender"]').fill('Ren'); await page.locator('[data-profile="recipient"]').fill('Sol'); await page.locator('[data-onboarding] button[type="submit"]').click();
+  await click('depart');
   for(const year of [1870,1985,2000,2005,2026])await advance(year);
   await assist('magsafe');
   await assist('authenticate');

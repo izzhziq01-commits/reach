@@ -34,7 +34,7 @@ async function open(options = {}, init) {
     return clickTarget(action,value);
   };
   await click('start');
-  await click('fictional');
+  await page.locator('[data-profile="sender"]').fill('Ren'); await page.locator('[data-profile="recipient"]').fill('Sol'); await page.locator('[data-onboarding] button[type="submit"]').click();
   await click('depart');
   await page.locator('main[data-year="1850"]').waitFor();
   return { context, page, click, errors, external };

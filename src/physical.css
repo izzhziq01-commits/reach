@@ -45,7 +45,7 @@
 .work-assistance button{font:inherit;text-decoration:underline;background:none;border:0;padding:4px 0;color:inherit}
 .work-credit{font:600 .69rem var(--mono);margin:.5rem 0}
 .letter-compose{max-width:36rem;padding-top:5px}
-.letter-compose textarea{display:block;width:100%;border:1px solid currentColor;font:italic 1.02rem/1.4 Georgia,serif}
+.letter-compose textarea{display:block;width:100%;border:1px solid currentColor;font:italic 1.02rem/1.4 Georgia,"Noto KR",serif}
 .work-wire{position:absolute;inset:0;width:100%;height:100%;z-index:2;overflow:visible;pointer-events:none;--wire:#39262b}
 .work-wire path{fill:none;stroke-linecap:round;stroke-linejoin:round}
 .work-wire .wire-shadow{stroke:#0b0914a8;stroke-width:13;transform:translate(2px,5px)}
@@ -86,20 +86,20 @@
 .ink-well{width:9%;filter:drop-shadow(2px 5px 3px #1d223189)}
 .blank-stock,.page-stock,.envelope-bed,.postal-stock,.address-stock{background:#eadcb9 repeating-linear-gradient(0deg,transparent 0 10px,#73563709 10px 11px);color:#462c2c;box-shadow:4px 9px 17px #0e0a0e55}
 .blank-stock{width:31%;aspect-ratio:1.35;transform:translate(-50%,-50%) rotate(-8deg)}
-.page-stock{width:100%;aspect-ratio:1.44;position:relative;display:block;text-align:left;font:italic clamp(9px,2cqw,18px)/1.15 Georgia,serif;padding:8% 11%;transform:rotate(-7deg);perspective:300px}
+.page-stock{width:100%;aspect-ratio:1.44;position:relative;display:block;text-align:left;font:italic clamp(9px,2cqw,18px)/1.15 Georgia,"Noto KR",serif;padding:8% 11%;transform:rotate(-7deg);perspective:300px}
 .page-stock i{position:absolute;inset:0 0 0 48%;background:linear-gradient(90deg,#a38b60a0,#e9dab4 31%);transform-origin:left center;transform:rotateY(var(--fold,0deg));opacity:.81}
 .page-stock small,.postal-stock small,.address-stock small{display:block;margin-top:.45em}
 .crease-guide{width:25%;aspect-ratio:1.33;border:1px solid #e8cd94aa;background:linear-gradient(90deg,transparent 49.5%,#fcdfabc9 50%,transparent 50.5%)}
 .grip-letter .grip-material{width:100%;aspect-ratio:1.6;background:linear-gradient(162deg,#eeeed1,#bdad8c);box-shadow:inset 0 -3px #8f7c5d9c;transform:rotate(8deg)}
-.envelope-bed{width:34%;aspect-ratio:1.6;display:grid;align-content:end;justify-items:center;padding:7% 2%;font:italic clamp(9px,2.2cqw,18px) Georgia,serif;transform:translate(-50%,-50%) rotate(-4deg);background:linear-gradient(153deg,transparent 50%,#87735350 50.5%,transparent 51%),linear-gradient(29deg,transparent 50%,#87735350 50.5%,transparent 51%),#ddcca3}
+.envelope-bed{width:34%;aspect-ratio:1.6;display:grid;align-content:end;justify-items:center;padding:7% 2%;font:italic clamp(9px,2.2cqw,18px) Georgia,"Noto KR",serif;transform:translate(-50%,-50%) rotate(-4deg);background:linear-gradient(153deg,transparent 50%,#87735350 50.5%,transparent 51%),linear-gradient(29deg,transparent 50%,#87735350 50.5%,transparent 51%),#ddcca3}
 .envelope-bed i{position:absolute;left:44%;top:34%;width:9%;aspect-ratio:1;background:#922d3b;border-radius:53% 49% 44% 57%;box-shadow:inset 0 1px 3px #ec9675}
-.address-stock,.postal-stock{width:100%;padding:12% 5%;font:italic clamp(9px,2cqw,20px) Georgia,serif;transform:rotate(-5deg)}
+.address-stock,.postal-stock{width:100%;padding:12% 5%;font:italic clamp(9px,2cqw,20px) Georgia,"Noto KR",serif;transform:rotate(-5deg)}
 .postal-stock{aspect-ratio:1.64;display:grid;place-content:center}
 .postal-stock i{position:absolute;width:12%;height:21%;right:7%;top:8%;background:#81414c;border:2px dotted #f7d5a1}
 .post-slot{width:34%;height:43%;background:linear-gradient(141deg,#994a49,#5c2832 59%,#3c1b27);border:1.5cqw ridge #8d4548;border-radius:7%;box-shadow:4px 10px 14px #0007;text-align:center;padding-top:10%;font:900 clamp(14px,4cqw,41px)/1 var(--display)}
 .post-slot:before{content:"";position:absolute;top:44%;left:9%;right:9%;height:8%;border-radius:3px;background:#100c14;box-shadow:0 4px #b47660}
 .grip-seal .grip-material{width:100%;aspect-ratio:1;background:radial-gradient(circle at 44% 36%,#b75c56,#8b353d 69%,#4d222a);border-radius:49% 41% 47% 43%;box-shadow:inset 0 0 0 3px #804042}
-.perforated{width:100%;aspect-ratio:.8;display:grid;place-items:center;border:2px dotted #f1d2a1;background:linear-gradient(145deg,#c98873,#75394e);font:650 clamp(10px,3cqw,25px) Georgia,serif}
+.perforated{width:100%;aspect-ratio:.8;display:grid;place-items:center;border:2px dotted #f1d2a1;background:linear-gradient(145deg,#c98873,#75394e);font:650 clamp(10px,3cqw,25px) Georgia,"Noto KR",serif}
 .brass-bus,.switch-panel,.wall-plate{width:44%;height:33%;background:linear-gradient(142deg,#7f5744,#543338);border:5px ridge #9f7553;box-shadow:10px 15px 20px #0007}
 .brass-bus{width:41%;height:24%;background:linear-gradient(150deg,#6a5043,#382a2b)}
 .wall-plate{width:32%;height:36%;background:linear-gradient(120deg,#a79783,#69695e);border-color:#a9a290;border-radius:7%}

@@ -23,7 +23,8 @@ summary{cursor:pointer;color:#d7d1c3;font-size:.87rem}
 .window-title,.touchscreen header{margin:-12px -12px 12px;padding:8px 9px;font-size:.78rem;color:#f5f1e7;background:#344764}
 .window-title span{color:#99adcb;margin-right:7px}
 .presence{display:flex;align-items:center;gap:8px;margin:8px 0 12px;font-size:.82rem}
-.presence span{width:7px;height:7px;border-radius:50%;background:#a0c293}
+.presence>span:first-child{flex:none;width:7px;height:7px;border-radius:50%;background:#a0c293}
+.presence{flex-wrap:wrap;overflow-wrap:anywhere}
 .touchscreen{background:#262925;border-color:#55584e}.touchscreen header{background:#353d35}
 .avatar{display:grid;place-items:center;width:33px;height:33px;border-radius:50%;background:#4b4035;color:#f0d3a7;font-weight:700}
 .methods .button{min-height:34px;padding:5px 8px}

@@ -8,6 +8,7 @@ import { physicalView } from './physical-view.mjs';
 import { photography, nokiaLayers } from './anatomy.mjs';
 import { formatDuration, postalRoute, scenarioFor } from './journey.mjs';
 import { modelYears } from './viewer3d/models/index.mjs';
+import { galleryView } from './gallery.mjs';
 
 // Set to false by app.mjs when WebGL is unavailable, so Inside falls back to the still diagram.
 export const viewerSupport = { webgl: true };
@@ -32,11 +33,14 @@ function timeline(s,t,tr) {
 function header(preferences,t,tr,view) {
   return `<header class="exhibit-tools">
     ${view==='home'?'':`<button type="button" class="brand" data-action="home" aria-label="REACH. ${t('Home','홈')}"><strong>REACH<span>.</span></strong></button>`}
+    ${['home','onboarding','departure'].includes(view)?`<button type="button" class="language-switch" data-action="language" lang="${preferences.language==='en'?'ko':'en'}">${preferences.language==='en'?'한국어로 보기':'View in English'}</button>`:''}
     <button type="button" class="exhibit-menu-trigger" popovertarget="exhibit-menu">${t('Menu','메뉴')}</button>
     <nav id="exhibit-menu" class="exhibit-menu" popover aria-label="${t('Exhibition menu','전시 메뉴')}">
       ${button('close-menu',t('Close menu','메뉴 닫기'),'menu-close')}
       ${button('sources',t('About REACH.','REACH. 소개'),'quiet')}
       ${button('sound',tr(preferences.sound?'soundOn':'soundOff'),'quiet','',`aria-pressed="${preferences.sound}"`)}
+      ${preferences.sound?`${button('music',preferences.music?t('Music on','배경 음악 켜짐'):t('Music off','배경 음악 꺼짐'),'quiet','',`aria-pressed="${preferences.music}"`)}
+      ${preferences.music?`<label class="music-level"><span>${t('Music volume','음악 음량')}</span><input type="range" min="0" max="100" step="5" value="${Math.round(preferences.musicLevel*100)}" data-music-level></label>`:''}`:''}
       ${button('language',preferences.language==='en'?'한국어':'English','quiet')}
       ${button('reset-open',t('Restart exhibition','전시 다시 시작'),'quiet')}
     </nav>
@@ -49,9 +53,6 @@ function home(t,tr) {
     <div class="opening-copy">
       <div class="mastline"><span>${tr('exhibition')}</span><span>1850–2100</span></div>
       <h1>REACH<span class="dot">.</span></h1>
-      <p class="opening-subtitle">${tr('title')}</p>
-      <p class="opening-headline">${tr('headline')}</p>
-      <p class="opening-tagline">${tr('tagline')}</p>
       <div class="opening-actions">${button('start',t('Begin in 1850','1850년에서 시작'),'primary')}</div>
     </div>
     <div class="cover-mark" aria-hidden="true"><span>1850</span><i></i><span>2100</span></div>
@@ -69,9 +70,8 @@ function onboarding(s,t) {
       <p class="dispatch-line">1850 / 2100</p>
       <h1>${t('Who are you writing to?','누구에게 연락하나요?')}</h1>
       ${fields.map(([key,label,example])=>`<label class="field profile-field"><span>${label}</span><input name="exhibit-${key}" data-profile="${key}" maxlength="40" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="${example}" value="${escape(s.profile[key])}" required></label>`).join('')}
-      <p class="hint">${t('You can use made-up names. They stay on this device.','가상의 이름을 써도 됩니다. 이름은 이 기기에만 남습니다.')}</p>
-      <div class="row"><button type="submit" class="button primary">${t('Set the names','이름 정하기')}</button>
-      ${button('fictional',t('Use fictional names','가상 이름 사용'),'link-button')}</div>
+      <p class="hint">${t('Names stay on this device.','이름은 이 기기에만 남습니다.')}</p>
+      <div class="row"><button type="submit" class="button primary">${t('Set the names','이름 정하기')}</button></div>
     </form>
   </main>`;
 }
@@ -91,8 +91,11 @@ function departure(s,t) {
   </main>`;
 }
 
-function modeTabs(mode,t,tr) {
-  return `<nav class="modes" aria-label="${t('Exhibition modes','전시 모드')}">${['use','inside','compare'].map(id=>button('mode',id==='use'&&mode!=='use'?t('Back to device','기기로 돌아가기'):tr(id),id === mode?'active':'',id,`aria-pressed="${id===mode}"`)).join('')}</nav>`;
+// Using the device needs no top navigation; exploring or comparing shows a way back and the other view.
+const exploreLabel = (era,t) => t('Explore inside', era.year===1850?'편지 구성 살펴보기':'기기 내부 살펴보기');
+function modeTabs(mode,t,tr,era,completed) {
+  if (mode==='use') return '';
+  return `<nav class="modes" aria-label="${t('Exhibition modes','전시 모드')}">${button('mode',completed?t('‹ Back to result','‹ 결과로 돌아가기'):t('‹ Back to device','‹ 기기로 돌아가기'),'direction','use')}${mode==='inside'?button('mode',t('Compare delivery times','전달 시간 비교'),'link-button','compare'):button('mode',exploreLabel(era,t),'link-button','inside')}</nav>`;
 }
 
 function chapter(s,t,tr) {
@@ -113,28 +116,28 @@ function chapter(s,t,tr) {
         <p class="era-year">${era.year}</p>
         <h2>${t(...era.title)}</h2>
         <p class="era-premise">${t(...era.intro)}${era.future?` <span>${t('This exhibit imagines a possible future.','가능한 미래를 상상한 전시입니다.')}</span>`:''}</p>
-        ${button('enter-era',t('Enter the exhibit','전시 체험'),'era-entry')}
+        ${button('enter-era',t(`Step into ${era.year} ›`,`${era.year}년으로 들어가기 ›`),'era-entry')}
       </div>
     </section>
-    <div id="era-exhibit" tabindex="-1" class="chapter-top shell">${modeTabs(s.mode,t,tr)}</div>
+    <div id="era-exhibit" tabindex="-1" class="chapter-top shell">${modeTabs(s.mode,t,tr,era,state.completed)}</div>
     ${s.mode==='compare'? `<div class="shell">${timeComparison(s.chapters,eras,t)}</div>` : `
     <div class="chapter-grid shell ${s.mode} ${spatial?'wearer-view':''} ${preparing?'preparing':''}" data-open="${opened}">
       <div class="chapter-copy"><h1><span>${era.year}</span><strong>${t(...era.title)}</strong></h1>
-      ${s.mode==='use'? `<p class="exhibit-recipient"><span>${t('To','받는 사람')}</span><strong class="person-name">${t('Minji','민지')}</strong>${era.year===1850?'<small>Liverpool → Boston</small>':''}</p>` : ''}</div>
+      ${s.mode==='use'? `<p class="exhibit-recipient"><span>${t('To','받는 사람')}</span><strong class="person-name">${t('Minji','민지')}</strong>${era.year===1850?`<small>${routeLabel(t)}</small>`:''}</p>` : ''}</div>
       ${s.mode==='inside'?anatomy(era,state,t,tr):preparing?`
       ${physicalView(era,state,t)}
       ${setup.requiresDraft ? `<div class="device-panel letter-compose">
         <label class="letter-paper"><span class="letter-greeting"><span class="person-name">${t('Dear Minji,','민지에게,')}</span></span><span class="sr-only">${t('Letter text','편지 본문')}</span><textarea id="draft" data-field="draft" maxlength="320" rows="4" placeholder="${t('Write your message…','메시지를 쓰세요…')}">${escape(state.draft)}</textarea><span class="letter-signature person-name">${t('Visitor','보낸이')}</span></label>
         ${button('fill',t('Use sample message','예시 메시지 사용'),'quiet')}
       </div>` : ''}
-      ${phone ? button('mode',t('Explore inside','내부 살펴보기'),'artifact-anatomy setup-anatomy','inside') : ''}
+      ${button('mode',exploreLabel(era,t),'artifact-anatomy setup-anatomy','inside')}
       ` : `
       <figure class="artifact ${phone?'phone-art':''}">
         ${phone?phoneArtifact(state,t,opened):era.year===1870?telegraphArtifact(t,!state.delivery && state.morse.length<4, state.marks.length + state.morse.join('').length):era.year===1985?rotaryArtifact(state,t):era.year===2040?media('products/glasses-reading-room-occupied',t('Visitors reading and browsing in a sunlit library','햇빛이 드는 도서관에서 책을 읽고 고르는 사람들'),true):media(era.year===2100?'products/cuff-active':era.image,t(...era.device),true)}
 
         ${era.year===1995 && state.completed?`<button class="pager-received" type="button" data-action="page-inspect" aria-label="${t('Inspect the callback number','회신 번호 살펴보기')}">${escape(state.digits)}</button>`:''}
         ${spatial?`<figcaption>${t('Simulated wearer view','착용자 시점 시뮬레이션')}</figcaption>`:''}
-        ${phone?button('mode',t('Explore inside','내부 살펴보기'),'artifact-anatomy','inside'):''}
+        ${state.completed?'':button('mode',exploreLabel(era,t),'artifact-anatomy','inside')}
       </figure>
       <div class="device-panel">
         ${state.completed ? deliveryPanel(era,state,t) : useDevice(era,state,t,tr)}
@@ -142,11 +145,32 @@ function chapter(s,t,tr) {
       </div>`}
     </div>`}
     <nav class="chapter-nav shell" aria-label="${t('Move between eras','시대 이동')}">
-      ${previous?button('previous',t('‹ Previous era','‹ 이전 시대'),'direction'):'<span></span>'}
-      <div class="hold-cue">${canHold?`<button type="button" class="hold-key" data-hold aria-keyshortcuts="Space Enter" aria-describedby="hold-instruction"><span>${t('Space','스페이스')}</span><i></i></button><span id="hold-instruction">${final?t('Hold Space to view the comparison','스페이스를 길게 눌러 전달 시간을 비교하세요'):t('Hold Space to enter the next era. On touch, hold the button.','다음 시대로 가려면 스페이스 또는 화면의 버튼을 길게 누르세요.')}</span>`:`<span>${t('Deliver the intention to unlock the final hold.','의도를 전달하면 마지막 이동이 열립니다.')}</span>`}</div>
-      <span></span>
+      ${s.replay?button('replay-back',t('‹ Back to comparison','‹ 비교 화면으로'),'direction'):previous?button('previous',t('‹ Previous era','‹ 이전 시대'),'direction'):'<span></span>'}
+      ${advanceCue(s,era,state,final,t)}
     </nav>
+    ${s.exhibitEntered && s.mode!=='compare' ? galleryView(era.year,t) : ''}
     </main>`;
+}
+
+// The countdown cue alone, so the gallery can pause the journey without re-rendering the page.
+export function chapterCue(s,t) {
+  const state=s.chapters[s.index];
+  return advanceCue(s,eras[s.index],state,s.index===eras.length-1,t);
+}
+
+// After a delivery the journey continues on its own.
+function advanceCue(s,era,state,final,t) {
+  const next=final||s.replay?null:eras[s.index+1];
+  const destination=s.replay||final?t('the comparison','비교 화면'):`${next.year} · ${t(...next.title)}`;
+  if (s.replay && !state.completed) return `<p class="advance-cue replay-note">${t(`Replaying ${era.year}`,`${era.year} 다시 체험 중`)}</p>`;
+  // The journey advances only after the communication succeeds: no skipping ahead.
+  if (!state.completed) return '<span></span>';
+  if (s.autoPaused) return `<div class="advance-cue paused" data-auto>${button('advance',t(`Continue to ${destination} ›`,`계속하기 · ${destination} ›`),'primary continue-era')}</div>`;
+  return `<div class="advance-cue" data-auto role="timer" aria-live="off">
+      <p><span>${t('Next','다음')}: <strong>${destination}</strong></span> <span class="auto-count">${t('in','')} <b data-auto-count>9</b>${t(' s','초 후')}</span></p>
+      <i class="auto-bar" aria-hidden="true"></i>
+      ${button('advance',t('Continue now','지금 계속'),'primary continue-era')}${button('auto-pause',t('Pause','일시 정지'),'link-button')}
+    </div>`;
 }
 
 function travelOverlay() {
@@ -298,6 +322,7 @@ function sources(t,tr) {
   <ul>${Object.values(facts).map(([label,url])=>`<li><a href="${url}" target="_blank" rel="noreferrer">${label} ${angle}</a></li>`).join('')}</ul>
   <div class="reference-links license-links"><a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a><a href="https://creativecommons.org/licenses/by-sa/2.0/fr/" target="_blank" rel="noreferrer">CC BY-SA 2.0 FR</a><a href="https://creativecommons.org/licenses/by-sa/2.0/" target="_blank" rel="noreferrer">CC BY-SA 2.0</a><a href="https://creativecommons.org/licenses/by-nc-sa/3.0/" target="_blank" rel="noreferrer">CC BY-NC-SA 3.0</a></div>
   <p>${t('The Nokia parts photograph is by screw badluck, retouched by Ubcule (CC BY-SA 2.0). The Nokia exterior is a public-domain photo by Discostu. iPhone photographs are by iFixit contributors (CC BY-NC-SA 3.0). ProhibitOnions released the Model 500 specimen photograph into the public domain. Exhibit product illustrations are generated. Feedback sounds are synthesized.','노키아 분해 사진은 screw badluck이 촬영하고 Ubcule이 보정했습니다(CC BY-SA 2.0). 노키아 외관은 Discostu가 퍼블릭 도메인으로 공개한 사진입니다. 아이폰 사진은 iFixit 기여자의 작업입니다(CC BY-NC-SA 3.0). ProhibitOnions는 모델 500 사진을 퍼블릭 도메인으로 공개했습니다. 전시 제품 이미지는 생성형 도구로 제작했으며, 효과음은 합성했습니다.')}</p>
+  <p>${t('Photographs in “In everyday life.” are credited under each image. The full source and licence record for every image is in ','“일상 속의 소통”의 사진은 각 이미지 아래에 출처를 표시했습니다. 모든 이미지의 출처와 라이선스 기록은 다음 파일에 있습니다: ')}<a href="./media/gallery/CREDITS.md" target="_blank" rel="noreferrer">CREDITS.md</a>.</p>
   ${button('source-back',tr('back'),'secondary')}</main>`;
 }
 

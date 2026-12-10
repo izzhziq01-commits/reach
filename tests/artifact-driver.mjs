@@ -1,6 +1,19 @@
 import assert from 'node:assert/strict';
 
+// Optional audit: with VIEWPORT_AUDIT set, record any step whose instruction, part or destination
+// is outside the viewport before the test scrolls anything.
+export const viewportIssues=[];
 export function artifactDriver(page) {
+  async function audit(id) {
+    if (!process.env.VIEWPORT_AUDIT) return;
+    const out=await page.evaluate(id=>{
+      const h=innerHeight,w=innerWidth;
+      const parts={instruction:'#work-instruction',hint:'.work-stage-hint',part:`[data-grip="${id}"]`,target:'[data-drop]:not([hidden])'};
+      return Object.entries(parts).flatMap(([name,sel])=>{const n=document.querySelector(sel); if(!n)return[]; const r=n.getBoundingClientRect();
+        return (r.top<0||r.bottom>h||r.left<0||r.right>w)?[`${name} ${Math.round(r.top)}–${Math.round(r.bottom)}/${h}`]:[];});
+    },id);
+    if (out.length) viewportIssues.push(`${await page.locator('main').getAttribute('data-year')} ${id}: ${out.join(', ')}`);
+  }
   const workbench=page.locator('[data-workbench]');
   const grip=id=>workbench.locator('[data-grip="'+id+'"]');
   async function position(locator) {
@@ -9,6 +22,7 @@ export function artifactDriver(page) {
   }
   async function drag(id,{wrong,afterMove,midway,duringMove,pace=0}={}) {
     const handle=grip(id);
+    await audit(id);
     await handle.scrollIntoViewIfNeeded();
     const origin=await position(handle);
     const bounds=await workbench.boundingBox();
@@ -48,6 +62,7 @@ export function artifactDriver(page) {
   }
   async function press(id,duration) {
     const handle=grip(id);
+    await audit(id);
     await handle.scrollIntoViewIfNeeded();
     const center=await position(handle);
     await page.mouse.move(center.x,center.y);

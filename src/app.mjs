@@ -3,7 +3,8 @@ import { copy } from './locale.mjs';
 import { createSession, fictionalNumber, measureAction, tap, backspace } from './session.mjs';
 import { arm, silence, feedback, soundscape, pauseSound, transmissionSound, anatomySound, closingSound, physicalSound } from './audio.mjs';
 import { dialLimit } from './hardware-view.mjs';
-import { renderView, usesModel, viewerSupport } from './views.mjs';
+import { renderView, usesModel, viewerSupport, chapterCue } from './views.mjs';
+import { initGallery, captureGallery, restoreGallery } from './gallery.mjs';
 import { escape, intentFields } from './devices.mjs';
 import { dashThreshold, morseWord, pulseSymbol, pageNumber } from './early-devices.mjs';
 import { callNames, day, eventNames, formatDuration, nextPostalStop, postalDay, postalRoute, scenarioFor } from './journey.mjs';
@@ -13,10 +14,11 @@ import { createManipulation } from './manipulation.mjs';
 import { paintNokia } from './anatomy.mjs';
 import { paintTransmission } from './transmission-art.mjs';
 import { calendarAt, createTraveler } from './travel.mjs';
+import { configureMusic, musicScene, musicResolve, musicHidden } from './soundtrack.mjs';
 
 const root = document.querySelector('#app');
 let s = createSession();
-const preferences = { language: 'en', sound: true };
+const preferences = { language: 'en', sound: true, music: true, musicLevel: .6 };
 let lastAction = null;
 let drag;
 let sourceView;
@@ -33,7 +35,11 @@ let viewer, viewerRequest, viewerFocus = false;
 try {
   preferences.language = localStorage.getItem('disconnected-language') === 'ko' ? 'ko' : 'en';
   preferences.sound = localStorage.getItem('disconnected-sound') !== 'off';
+  preferences.music = localStorage.getItem('disconnected-music') !== 'off';
+  const storedLevel = Number(localStorage.getItem('disconnected-music-level'));
+  if (localStorage.getItem('disconnected-music-level') !== null && Number.isFinite(storedLevel)) preferences.musicLevel = Math.min(1,Math.max(0,storedLevel/100));
 } catch {}
+configureMusic({ enabled: preferences.sound && preferences.music, level: preferences.musicLevel });
 
 const t = (en,ko) => {
   const korean=preferences.language==='ko';
@@ -109,6 +115,7 @@ function preload(index) {
 function renderTravel(trip,phase,amount) {
   const overlay = root.querySelector('[data-travel]');
   const traveling = phase === 'transitioning';
+  if (preferences.sound && traveling && amount > .35) musicScene(trip.ending ? 'ending' : trip.to, 'travel');
   const progress = traveling ? amount : 0;
   const intensity = traveling ? Math.pow(1 - amount,.65) : amount;
   const position = trip.from + (trip.to - trip.from) * progress;
@@ -142,6 +149,8 @@ const traveler = createTraveler({
     sceneSound();
   },
   land(trip) {
+    // A trip started by automatic progression or the Continue button needs no held key.
+    if (autoRelease) { autoRelease=false; queueMicrotask(()=>traveler.release()); }
     if (trip.ending) {
       navigate('ending');
       if (preferences.sound && !document.hidden) {
@@ -166,9 +175,91 @@ function startTravel() {
   return true;
 }
 
+// Automatic progression: once a delivery is shown, the next era (or the comparison) follows after a readable pause.
+// It freezes while the visitor explores inside, opens the menu or a dialog, or leaves the tab, and can be paused.
+const AUTO_MS = 9000;
+const auto = { index:-1, remaining:AUTO_MS, last:0, timer:undefined, pointed:false };
+// Only a deliberate move onto the invitation counts: a pointer left resting where Send was must not stall the journey.
+document.addEventListener('pointermove',event=>{ auto.pointed=!!event.target.closest?.('.explore-invite'); },{passive:true});
+let autoRelease = false;
+function autoBlocked() {
+  return s.mode!=='use' || document.hidden || dispatch || traveler.active() || manipulation.active() ||
+    root.querySelector('dialog[open]') || root.querySelector('#exhibit-menu:popover-open');
+}
+function syncAuto() {
+  const eligible = s.view==='chapter' && s.exhibitEntered && state().completed;
+  if (!eligible) { clearInterval(auto.timer); auto.timer=undefined; auto.index=-1; return; }
+  if (auto.index!==s.index) { auto.index=s.index; auto.remaining=AUTO_MS; }
+  auto.last=performance.now();
+  auto.pointed=false;
+  if (auto.timer===undefined) auto.timer=setInterval(tickAuto,200);
+  paintAuto();
+}
+function paintAuto() {
+  const cue=root.querySelector('[data-auto]');
+  if (!cue) return;
+  cue.style.setProperty('--auto',String(1-auto.remaining/AUTO_MS));
+  const count=cue.querySelector('[data-auto-count]');
+  if (count) count.textContent=String(Math.max(1,Math.ceil(auto.remaining/1000)));
+}
+function tickAuto() {
+  const now=performance.now(), elapsed=now-auto.last;
+  auto.last=now;
+  // Hovering or focusing the Explore inside invitation holds the countdown so the feature can be discovered.
+  const held=root.querySelector('.explore-invite:focus-within') || auto.pointed && root.querySelector('.explore-invite:hover');
+  root.querySelector('[data-auto]')?.toggleAttribute('data-held',!!held);
+  if (s.autoPaused || held || autoBlocked()) return;
+  auto.remaining-=elapsed;
+  paintAuto();
+  if (auto.remaining<=0) advance();
+}
+// Deliberately browsing the photographs pauses a running countdown; the cue turns into a Continue button.
+// Only the cue is replaced, so the gallery keeps its scroll position, focus and any drag in progress.
+function pauseForGallery() {
+  if (s.view!=='chapter' || s.mode!=='use' || s.autoPaused || auto.timer===undefined || !state().completed) return;
+  s.autoPaused = true;
+  const cue = root.querySelector('[data-auto]');
+  if (cue) cue.outerHTML = chapterCue(s,htmlT);
+}
+initGallery(root,{ onInteract: pauseForGallery });
+function advance() {
+  clearInterval(auto.timer); auto.timer=undefined; auto.index=-1;
+  if (s.replay) return endReplay();
+  autoRelease=true;
+  if (!startTravel()) autoRelease=false;
+}
+// Replay from the comparison: the chosen era starts fresh, and an unfinished replay restores the earlier result.
+function startReplay(index) {
+  const fresh=createSession().chapters[index];
+  s.replay={index,saved:structuredClone(s.chapters[index])};
+  s.chapters[index]=fresh;
+  go(index);
+}
+function endReplay() {
+  const replay=s.replay;
+  if (replay && !s.chapters[replay.index].completed) s.chapters[replay.index]=replay.saved;
+  s.replay=null;
+  navigate('ending');
+}
+
 function sceneSound() {
   if (s.view==='chapter' && preferences.sound && !document.hidden) soundscape(s.index);
   else pauseSound();
+  updateMusic();
+}
+
+// The soundtrack follows the visitor: landing motif, the current era's arrangement, or the resolved ending.
+// It sits lower while a device is being operated and lowest while exploring inside one.
+function updateMusic() {
+  if (!preferences.sound) return;
+  if (s.view === 'chapter') {
+    const ch = state();
+    const mood = traveler.active() ? 'travel' : !s.exhibitEntered ? 'intro' : s.mode !== 'use' ? 'anatomy' : ch.completed ? 'result' : 'interact';
+    if (traveler.active()) return musicScene(undefined, mood); // the crossing itself chooses when to crossfade
+    return musicScene(s.index, mood);
+  }
+  if (s.view === 'ending') return musicScene('ending', 'ending');
+  if (['home','onboarding','departure'].includes(s.view)) return musicScene('landing', 'landing');
 }
 
 function finishProfile() {
@@ -186,9 +277,13 @@ function render(focus = false) {
   const range = active?.hasAttribute?.('data-explode-range');
   const lever = active?.hasAttribute?.('data-morse-key');
   const scroll = document.querySelector('.timeline')?.scrollLeft || 0;
+  const galleryState = captureGallery(root);
   stopAnatomy();
   lastTravelPair='';
   root.innerHTML = renderView(s,preferences,htmlT,id=>escape(tr(id)));
+  const galleryFocused = restoreGallery(root,galleryState);
+  syncAuto();
+  updateMusic();
   if (s.view==='chapter' && current().year===2000 && s.mode==='inside' && !modelInside()) applyAnatomy(state().explode,false);
   syncViewer();
   if (s.view==='chapter') for (const offset of [-1,0,1,2]) preload(s.index+offset);
@@ -209,7 +304,7 @@ function render(focus = false) {
     window.scrollTo(0,0);
     const focusTarget=s.view==='onboarding'?(root.querySelector('[data-profile]')||root.querySelector('#main')):root.querySelector('#main');
     focusTarget.focus({preventScroll:true});
-  } else {
+  } else if (!galleryFocused) {
     const matching = [...root.querySelectorAll('[data-action], [data-field]')].find(element =>
       (action && element.dataset.action === action && element.dataset.value === value) ||
       (field && element.dataset.field === field));
@@ -263,6 +358,7 @@ function navigate(view) {
 
 function go(index) {
   s.index = index;
+  s.autoPaused = false;
   s.mode = 'use';
   s.exhibitEntered = false;
   const chapter=state();
@@ -345,6 +441,8 @@ const transmission=createTransmission({
     if (skipped) silenceAll();
     lastAction=null;
     render(true);
+    // A short resolution of the motif marks a successful delivery.
+    if (preferences.sound && !document.hidden) musicResolve();
   }
 });
 
@@ -525,7 +623,7 @@ const actions = {
     physicalSound('receiver',preferences.sound);
   },
   erase: ch => { ch.digits = ch.digits.slice(0,-1); ch.signal = ''; },
-  key: (ch,v) => { tap(ch,v,performance.now()); feedback('key',preferences.sound,v); },
+  key: (ch,v) => { ch.keyed=true; tap(ch,v,performance.now()); feedback('key',preferences.sound,v); },
   delete: ch => backspace(ch),
   fill: ch => { ch.draft = (current().year!==1850 && !ch.longMessage && s.message) || t(...talk); ch.pending = null; },
   emoji: ch => { if (ch.draft.length < 159) ch.draft += ' ☺'; },
@@ -565,7 +663,11 @@ function perform(action,value) {
     return;
   }
   if (traveler.active() || manipulation.active()) return;
-  if (action === 'previous' && s.view === 'chapter' && s.index > 0) return go(s.index-1);
+  if (action === 'previous' && s.view === 'chapter' && s.index > 0 && !s.replay) return go(s.index-1);
+  if (action === 'advance' && s.view === 'chapter') return advance();
+  if (action === 'replay-back') return endReplay();
+  if (action === 'replay' && s.view === 'ending') return startReplay(Number(value));
+  if (action === 'auto-pause') { s.autoPaused = true; return render(); }
   if (action === 'transmit') {
     if (s.view==='chapter' && s.mode==='use' && !ch.busy) {
       record();
@@ -584,8 +686,15 @@ function perform(action,value) {
     case 'sound':
       preferences.sound = !preferences.sound;
       try { localStorage.setItem('disconnected-sound',preferences.sound?'on':'off'); } catch {}
+      configureMusic({ enabled: preferences.sound && preferences.music });
       if (preferences.sound) arm().then(sceneSound);
       else { silenceAll(); pauseSound(); }
+      break;
+    case 'music':
+      preferences.music = !preferences.music;
+      try { localStorage.setItem('disconnected-music',preferences.music?'on':'off'); } catch {}
+      configureMusic({ enabled: preferences.sound && preferences.music });
+      if (preferences.sound) arm().then(updateMusic);
       break;
     case 'language':
       preferences.language = t('ko','en');
@@ -603,9 +712,6 @@ function perform(action,value) {
     }
     case 'home': return navigate('home');
     case 'start': return navigate('onboarding');
-    case 'fictional':
-      s.profile={sender:'',recipient:''};
-      return finishProfile();
     case 'depart': return go(0);
     case 'artifact-reset':
       if (s.view!=='chapter' || s.mode!=='use' || ch.busy || ch.booting) return;
@@ -618,6 +724,8 @@ function perform(action,value) {
       silenceAll();
       lastAction = null;
       s.mode = value;
+      // Leaving the result to explore pauses the countdown; Continue resumes the journey.
+      if (ch.completed && value !== 'use') s.autoPaused = true;
       if (value === 'inside' && !ch.discoveries.includes(ch.component)) ch.discoveries.push(ch.component);
       break;
     case 'component':
@@ -678,7 +786,7 @@ root.addEventListener('click', e => {
   const target = e.target.closest('button[data-action]');
   if (!target || target.disabled) return;
   if (suppressDigitClick && target.dataset.action === 'digit') return;
-  if (preferences.sound && target.dataset.action !== 'sound' && !dispatch) void arm();
+  if (preferences.sound && target.dataset.action !== 'sound' && !dispatch) void arm().then(updateMusic);
   perform(target.dataset.action,target.dataset.value ?? '');
 });
 
@@ -691,6 +799,12 @@ root.addEventListener('submit',e=>{
 });
 
 root.addEventListener('input',e=>{
+  if (e.target.matches('[data-music-level]')) {
+    preferences.musicLevel = Number(e.target.value)/100;
+    try { localStorage.setItem('disconnected-music-level',String(e.target.value)); } catch {}
+    configureMusic({ level: preferences.musicLevel });
+    return;
+  }
   const profileField=e.target.dataset.profile;
   if (profileField) {
     s.profile[profileField]=Array.from(e.target.value).slice(0,40).join('');
@@ -823,7 +937,7 @@ document.addEventListener('keydown', e => {
     return;
   }
   if (space && !isEditable(e.target)) {
-    if (s.view==='chapter' && (e.target.closest('#main') && !e.target.closest('[data-action="enter-era"]') || traveler.held() || e.target===document.body)) {
+    if (s.view==='chapter' && (e.target.closest('#main') && !e.target.closest('[data-action="enter-era"], [data-gallery]') || traveler.held() || e.target===document.body)) {
       e.preventDefault();
       if (first && !enterTravel && holdPointer === undefined) startTravel();
       return;
@@ -836,6 +950,11 @@ document.addEventListener('keydown', e => {
   } else if (current().year === 2000 && state().stage === 4 && (/^[\d*#]$/.test(e.key) || e.key === 'Backspace')) {
     e.preventDefault();
     perform(e.key==='Backspace'?'delete':'key',e.key);
+  } else if (current().year === 2000 && state().stage === 4 && /^\p{L}$/u.test(e.key)) {
+    // Letters typed on a computer keyboard do nothing here: point to the phone's own keypad instead.
+    const hint=root.querySelector('[data-keypad-hint]');
+    if (hint) { hint.removeAttribute('data-nudge'); void hint.offsetWidth; hint.setAttribute('data-nudge',''); }
+    root.querySelector('.phone-keys')?.setAttribute('data-invite','');
   }
 });
 
@@ -920,7 +1039,8 @@ root.addEventListener('pointerup',e=>{
   if (degrees < 6) return;
   suppressDigitClick = true;
   setTimeout(()=>{suppressDigitClick=false;},0);
-  if (degrees >= limit-4) dialDigit(digit,degrees);
+  // The finger stop is forgiving: releasing close to it still dials the digit.
+  if (degrees >= limit-18) dialDigit(digit,degrees);
   else returnDial(wheel,degrees);
 });
 root.addEventListener('pointercancel',e=>{
@@ -952,7 +1072,7 @@ function resumeScene() {
   sceneSound();
   if (!document.hidden && dispatch) transmission.resume();
 }
-document.addEventListener('visibilitychange',()=>document.hidden?interrupt():resumeScene());
+document.addEventListener('visibilitychange',()=>{ musicHidden(document.hidden); document.hidden?interrupt():resumeScene(); });
 window.addEventListener('blur',interrupt);
 window.addEventListener('focus',resumeScene);
 window.addEventListener('pagehide',interrupt);

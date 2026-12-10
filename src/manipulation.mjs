@@ -27,7 +27,8 @@ export function fits(step,point,passed) {
   if (!step.to || (step.waypoint && !passed)) return false;
   if (step.slide) return step.slide.reduce((travel,axis,i)=>travel+(point[i]-step.from[i])*axis,0)>=58;
   const delta = distance(step.to,point);
-  return delta < (step.radius ?? (step.waypoint ? 42 : 66)) && !step.wrong?.some(other=>distance(other,point)<delta);
+  // Forgiving drop zone: a release reasonably near the target snaps into place; a nearer wrong target still refuses.
+  return delta < (step.radius ?? (step.waypoint ? 42 : 66)) * 1.45 && !step.wrong?.some(other=>distance(other,point)<delta);
 }
 
 export function createManipulation(root,{configured,ready,complete,refuse}) {

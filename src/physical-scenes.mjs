@@ -12,7 +12,7 @@ const step = (id,from,to,en,ko,options={}) => ({id,from,to,label:[en,ko],...opti
 
 export const setups = {
   1850: [
-    step('pen',[674,293],[354,180],'Drag the pen to the ring beside the inkwell','펜을 잉크병 옆 원까지 끌어 놓으세요',{sound:'paper',hint:['Drag the pen to the ring beside the inkwell. The nib will line up with the ink.','펜을 잉크병 옆 원까지 끌어 펜촉을 잉크에 맞추세요.']}),
+    step('pen',[674,293],[354,180],'Drag the pen to the ring beside the inkwell','펜을 잉크병 옆 원까지 끌어 놓으세요',{sound:'paper',hint:['Hold the pen and move it onto the dashed ring. It snaps into the ink when close.','펜을 잡고 점선 원 위로 옮기세요. 가까이 가면 잉크에 맞춰 들어갑니다.']}),
     step('fold',[671,327],[474,248],'Drag the page to the fold line','편지를 접는 선까지 끌어 놓으세요',{requiresDraft:true,sound:'paper'}),
     step('letter',[363,339],[680,205],'Drag the folded letter into the envelope','접은 편지를 봉투 안으로 끌어 넣으세요',{sound:'paper'}),
     step('seal',[278,335],[652,242],'Drag the seal onto the envelope flap','봉인을 봉투 덮개로 끌어 놓으세요',{sound:'closure'}),

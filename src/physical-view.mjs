@@ -122,13 +122,13 @@ export function physicalView(era,chapter,t) {
   const step=currentSetup(era.year,chapter);
   const id=step.id;
   const locked=step.requiresDraft && !chapter.draft.trim();
-  const grip = chapter.booting ? '' : `<button type="button" class="work-grip grip-${id}" data-grip="${id}" style="${placement(step.from,productSize[id] ?? sizes[id])}" aria-label="${t(...step.label)}" aria-describedby="work-instruction" ${locked?'disabled':''}>${object(id,t,chapter)}</button>`;
+  const grip = chapter.booting ? '' : `<button type="button" class="work-grip grip-${id}" data-grip="${id}" style="${placement(step.from,productSize[id] ?? sizes[id])}${step.to?`--dx:${(step.to[0]-step.from[0])/10}cqw;--dy:${(step.to[1]-step.from[1])/10}cqw;`:''}" aria-label="${t(...step.label)}" aria-describedby="work-instruction" ${locked?'disabled':''}>${object(id,t,chapter)}</button>`;
   const marks = step.to ? `<i class="work-target ${step.slide?'slide-target':''}" data-drop ${locked?'hidden':''} style="${placement(step.to)}" aria-hidden="true">${step.slide?'↑':''}</i>` : '';
   const waypoint = step.waypoint ? `<i class="work-guide" data-waypoint style="${placement(step.waypoint)}" aria-hidden="true"></i>` : '';
   return `<figure class="workshop" data-setup="${id}">
     <figcaption class="work-caption">
       ${era.year===2000?`<small class="prep-count" data-prep>${t('Preparation','준비')} ${String(chapter.physical+1).padStart(2,'0')} / ${String(setups[2000].length).padStart(2,'0')}</small>`:''}
-      <p id="work-instruction">${chapter.booting?(id==='calibrate-ar'?t('Entering spatial view…','착용자 시점으로 전환 중…'):t('Starting up…','시작하는 중…')):locked?t('Write your letter to unlock the fold.','편지를 쓰면 접을 수 있습니다.'):t(...step.label)}</p>
+      <p id="work-instruction">${chapter.booting?(id==='calibrate-ar'?t('Entering spatial view…','착용자 시점으로 전환 중…'):t('Starting up…','시작하는 중…')):locked?t('Type your message on the letter below, then fold the page.','아래 편지지에 메시지를 쓰면 종이를 접을 수 있어요.'):t(...step.label)}</p>
       <p data-work-status role="status"></p>
       ${!chapter.booting && (step.hint || step.hold)?`<p class="work-stage-hint">${step.hint?t(...step.hint):t('Keep pressing until the indicator completes.','표시가 끝날 때까지 계속 누르세요.')}</p>`:''}
       <details class="work-assistance"><summary>${t('Controls','조작 도움말')}</summary>

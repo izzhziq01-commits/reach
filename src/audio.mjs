@@ -1,4 +1,11 @@
-let context, master, artifact, ambience, flight, wind, noise, low, high;
+let context, master, artifact, ambience, flight, wind, noise, low, high, limiter;
+let effectHook = () => {};
+let ambienceScale = 1;
+// The soundtrack shares this context and limiter; interaction sounds notify it so music can duck beneath them.
+export const audioGraph = () => context && limiter ? { context, limiter } : null;
+export function onEffect(hook) { effectHook = hook; }
+// With music playing, the original era drone becomes a quieter environmental layer.
+export function setAmbienceScale(value) { ambienceScale = value; }
 let paused = true;
 const voices = new Set();
 const eraTunings = [
@@ -48,7 +55,7 @@ export async function arm() {
     if (!Audio) return;
     if (!context) {
       context = new Audio();
-      const limiter=context.createDynamicsCompressor();
+      limiter=context.createDynamicsCompressor();
       limiter.threshold.value=-15;
       limiter.ratio.value=7;
       limiter.connect(context.destination);
@@ -80,7 +87,7 @@ export function soundscape(position, velocity=0, travel=0, enabled=true) {
   smooth(master.gain,.48);
   smooth(low.frequency,pitch);
   smooth(high.frequency,pitch*(1.48+velocity*.23));
-  smooth(ambience.gain,level*(1-.65*travel),.16);
+  smooth(ambience.gain,level*ambienceScale*(1-.65*travel),.16);
   smooth(flight.gain,travel*(.025+velocity*.021),.08);
   smooth(noise.gain,travel*(.35+velocity*.28));
   smooth(wind.frequency,filter+velocity*400);
@@ -114,6 +121,7 @@ export function silence() {
 }
 
 function note(frequency, type, length, delay, level) {
+  effectHook(delay);
   const now=context.currentTime;
   const start=now+delay;
   const voice=context.createOscillator();
@@ -131,6 +139,7 @@ function note(frequency, type, length, delay, level) {
 }
 
 function paper(duration, centre, volume) {
+  effectHook(0);
   const samples=context.createBuffer(1,Math.round(context.sampleRate*duration),context.sampleRate);
   const data=samples.getChannelData(0);
   for(let i=0;i<data.length;i+=1) data[i]=(Math.random()*2-1)*(1-i/data.length)**2;

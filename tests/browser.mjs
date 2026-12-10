@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright';
-import { artifactDriver } from './artifact-driver.mjs';
+import { artifactDriver, viewportIssues } from './artifact-driver.mjs';
+const [vw,vh]=(process.env.VIEWPORT||'1440x900').split('x').map(Number);
 import { dialLimit } from '../src/hardware-view.mjs';
 import { formatDuration, scenarioFor } from '../src/journey.mjs';
 import { desktopHardware } from '../src/physical-scenes.mjs';
@@ -13,7 +14,7 @@ const output = process.env.EXHIBITION_SCREENSHOTS || 'screenshots/ending-revisio
 if (shouldCapture) await mkdir(output,{recursive:true});
 
 const browser = await chromium.launch({headless:true, executablePath:process.env.EXHIBITION_CHROME || undefined});
-const context = await browser.newContext({viewport:{width:1440,height:900}});
+const context = await browser.newContext({viewport:{width:vw,height:vh}});
 const page = await context.newPage();
 page.setDefaultTimeout(8500);
 const errors=[],external=[];
@@ -41,6 +42,20 @@ const click=async (action,value)=>{
     return clickTarget(action,value);
   };
 const title=year=>page.locator('main[data-year="'+year+'"]').waitFor();
+// Soundtrack: exactly one arrangement for the current scene once the crossfade settles (dev server only).
+const yearIndex={1850:0,1870:1,1985:2,2000:3,2005:4,2026:5,2040:6,2100:7};
+async function music(expected){
+  const ok=await page.evaluate(async expected=>{
+    let m; try { m=await import('./src/soundtrack.mjs'); } catch { return 'skip'; }
+    for (let i=0;i<60;i+=1) {
+      const state=m.musicState();
+      if (state.scene===expected && state.layers.length===1 && state.layers[0]===expected && state.all<=2) return true;
+      await new Promise(r=>setTimeout(r,250));
+    }
+    return JSON.stringify(m.musicState());
+  },expected);
+  if (ok!=='skip') assert.equal(ok,true,'soundtrack for '+expected);
+}
 const overlay=page.locator('[data-travel]');
 const dispatch=page.locator('[data-transmission]');
 const delivered=page.locator('[data-delivered]');
@@ -54,7 +69,9 @@ async function screenshot(name,fullPage=true){
   if(!shouldCapture)return;
   await page.evaluate(()=>document.fonts.ready);
   await page.waitForFunction(async()=>{
-    const images=[...document.images].filter(img=>img.getClientRects().length&&img.getAttribute('src'));
+    // Lazy photographs outside the viewport (the gallery's later frames) load only when they come near it.
+    const inView=img=>{const r=img.getBoundingClientRect();return r.right>0&&r.left<innerWidth&&r.bottom>0&&r.top<innerHeight;};
+    const images=[...document.images].filter(img=>img.getClientRects().length&&img.getAttribute('src')&&(img.loading!=='lazy'||inView(img)));
     return (await Promise.all(images.map(img=>img.decode().then(()=>true,()=>false)))).every(Boolean);
   });
   await page.screenshot({path:output+'/'+name+'.jpg',quality:86,type:'jpeg',fullPage});
@@ -64,11 +81,53 @@ async function enterExhibit(){
   assert.equal(await page.locator('.era-opening').isVisible(),false);
   assert.equal(await page.locator('#era-exhibit').evaluate(node=>node===document.activeElement),true);
 }
+// "In everyday life.": at least five photographs per era, only the current era's files requested,
+// a resting pointer never holds the countdown, and browsing pauses it without losing the gallery's place.
+const galleryRequests=[];
+page.on('request',request=>{ const m=request.url().match(/media\/gallery\/(\d{4})-/); if(m) galleryRequests.push(m[1]); });
+async function galleryCheck(year,pause=false){
+  // An era revisited from its introduction shows the gallery only once the exhibit is entered.
+  if(await page.locator('.era-opening').isVisible()) return assert.equal(await page.locator('[data-gallery]').count(),0);
+  const section=page.locator(`[data-gallery="${year}"]`);
+  assert.ok(await section.locator('.gallery-item').count()>=5,'gallery '+year);
+  assert.equal(await section.locator('h2').innerText(),'In everyday life.');
+  assert.deepEqual([...new Set(galleryRequests)].filter(y=>!seenGalleries.has(y)&&y!==String(year)),[],'only the current era\'s photographs load');
+  seenGalleries.add(String(year));
+  const strip=section.locator('.gallery-track');
+  await strip.scrollIntoViewIfNeeded();
+  await screenshot(year+'-gallery');
+  if(!pause) return;
+  const counting=await page.locator('[data-auto-count]').innerText();
+  await strip.hover();
+  await page.waitForTimeout(1300);
+  assert.notEqual(await page.locator('[data-auto-count]').innerText(),counting,'a resting pointer does not hold the journey');
+  await section.locator('[data-gallery-step="1"]').click();
+  await page.locator('[data-auto].paused [data-action="advance"]').waitFor();
+  await page.waitForFunction(()=>document.querySelector('[data-gallery-index]').textContent==='02');
+  await page.waitForTimeout(800);
+  const left=await strip.evaluate(node=>node.scrollLeft);
+  assert.ok(left>0);
+  await strip.focus();
+  await page.keyboard.press('ArrowRight');
+  await page.waitForFunction(()=>document.querySelector('[data-gallery-index]').textContent==='03');
+  await page.keyboard.press('Space');
+  assert.equal(await overlay.isVisible(),false,'Space on the gallery does not start travel');
+  await page.waitForTimeout(900);
+  const kept=await strip.evaluate(node=>node.scrollLeft);
+  await click('mode','inside');
+  await click('mode','use');
+  assert.equal(Math.round(await page.locator('[data-gallery] .gallery-track').evaluate(node=>node.scrollLeft)),Math.round(kept),'re-render keeps the gallery position');
+  assert.equal(await delivered.count(),1,'the result survives');
+  await page.locator('[data-auto].paused [data-action="advance"]').waitFor();
+}
+const seenGalleries=new Set();
 async function next(year){
-  await page.locator('main').focus();
-  await page.keyboard.down('Space');
+  const from=await page.locator('main[data-year]').getAttribute('data-year');
+  await galleryCheck(from,from==='1870');
+  // After a delivery, Continue now starts the trip that automatic progression would start a few seconds later.
+  await page.locator('[data-auto] [data-action="advance"]').click();
   await title(year);
-  await page.keyboard.up('Space');
+  await music(yearIndex[year]);
   await screenshot(year+'-intro',false);
   await enterExhibit();
 }
@@ -104,14 +163,15 @@ async function outbound(method,year,trigger=()=>click('transmit',method)) {
   await screenshot(year+'-delivered');
 }
 function assertNoConventionalNavigation(){
-  return page.getByRole('button',{name:/^(next|continue|skip era|finish|wait)( |$)/i}).count().then(n=>assert.equal(n,0));
+  // The photo gallery's own Previous/Next photograph buttons are not journey navigation.
+  return page.getByRole('button',{name:/^(next|finish|wait)( (?!photograph)|$)/i}).count().then(n=>assert.equal(n,0));
 }
 
 try {
   await page.goto(origin);
   assert.equal(await page.locator('h1').innerText(),'REACH.');
-  assert.equal(await page.locator('.opening-headline').innerText(),'One message. Eight eras. 250 years.');
-  assert.equal(await page.locator('.opening-tagline').innerText(),enTagline);
+  // The cover carries only the wordmark and the start button.
+  assert.equal(await page.locator('.opening-headline, .opening-tagline, .opening-subtitle').count(),0);
   assert.equal(await page.title(),enTitle);
   assert.equal(await page.locator('meta[property="og:title"]').getAttribute('content'),enTitle);
   const favicon=await page.request.get(new URL(await page.locator('link[rel="icon"]').getAttribute('href'),origin).href);
@@ -138,10 +198,21 @@ try {
   await submit.click();
   assert.ok((await page.locator('.departure').innerText()).includes(recipient));
   await screenshot('personalized-opening');
+  assert.equal(galleryRequests.length,0,'no gallery photographs load before the exhibit');
   await click('depart');
   await screenshot('1850-intro',false);
   await enterExhibit();
   await screenshot('1850-chapter');
+  await music(0);
+  // No skipping ahead before the message is delivered; Compare is a view inside the era, not an exit.
+  assert.equal(await page.locator('[data-action="advance"]').count(),0);
+  await click('mode','inside');
+  await click('mode','compare');
+  assert.equal(await page.locator('main[data-year="1850"] [data-comparison-year]').count(),8);
+  assert.equal(await page.locator('.ending-page, [data-action="replay"]').count(),0);
+  await click('mode','use');
+  await title(1850);
+  assert.equal(await page.locator('[data-action="advance"]').count(),0);
   await page.keyboard.press('Space',{delay:155});
   await overlay.waitFor({state:'hidden'});
   await title(1850);
@@ -166,16 +237,31 @@ try {
   await outbound('post',1850,()=>drag('post'));
   await assertNoConventionalNavigation();
 
-  const started=Date.now();
-  await page.keyboard.down('Space');
+  // Hovering Explore inside holds the countdown so the visitor can discover it.
+  await page.locator('.explore-inside').hover();
+  const heldAt=await page.locator('[data-auto-count]').innerText();
+  await page.waitForTimeout(2600);
+  assert.equal(await page.locator('[data-auto-count]').innerText(),heldAt);
+  assert.equal(await page.locator('[data-auto][data-held]').count(),1);
+  await page.mouse.move(5,5);
+  // Automatic progression: no key is held. Pause stops the countdown; Continue resumes the journey.
+  assert.equal(await page.locator('#hold-instruction, [data-hold]').count(),0);
+  await page.locator('[data-auto] [data-action="auto-pause"]').click();
+  await page.waitForTimeout(1200);
+  await title(1850);
+  await page.locator('[data-auto].paused [data-action="advance"]').waitFor();
+  await galleryCheck(1850);
+  await page.locator('.exhibit-menu-trigger').click();
+  await page.locator('#exhibit-menu').waitFor();
+  await click('close-menu');
+  await click('mode','inside');
+  await click('mode','use');
+  await page.locator('[data-auto].paused [data-action="advance"]').click();
   await overlay.waitFor();
   assert.equal(await page.locator('.travel-wordmark').innerText(),'REACH.');
   await title(1870);
-  await page.keyboard.down('Space');
-  await page.waitForTimeout(Math.max(0,10000-(Date.now()-started)));
-  await title(1870);
   assert.equal(await overlay.isVisible(),false);
-  await page.keyboard.up('Space');
+  await music(1);
   assert.equal(await page.locator('button[data-year-marker], a[data-year-marker]').count(),0);
   await title(1870);
   await enterExhibit();
@@ -291,7 +377,14 @@ try {
   await press('power',760);
   await screenshot('nokia-startup');
   for(const value of [2,3,4])await page.locator('.menu-key[data-value="'+value+'"]').click();
+  // The phone's own keypad is invited until it is used; computer-keyboard letters point back to it.
+  assert.equal(await page.locator('.phone-keys[data-invite]').count(),1);
+  await screenshot('2000-keypad-invite',false);
+  await page.locator('.nokia-hardware').click({position:{x:5,y:5}}).catch(()=>{});
+  await page.keyboard.press('h');
+  assert.equal(await page.locator('[data-keypad-hint][data-nudge]').count(),1);
   for(const value of ['6','3','3'])await page.locator('.hardware-key[data-value="'+value+'"]').click();
+  assert.equal(await page.locator('.phone-keys[data-invite]').count(),0);
   assert.equal(await page.locator('.lcd output').innerText(),letter+'ME');
   await page.locator('.alternative summary').click();
   await draft.fill('Meet sometime?');
@@ -353,7 +446,7 @@ try {
   await outbound('assisted',2040);
 
   await next(2100);
-  assert.equal(await page.locator('[data-hold]').count(),0);
+  assert.equal(await page.locator('[data-action="advance"]').count(),0);
   await screenshot('2100-cased');
   await drag('case-tacit',{duringMove:()=>screenshot('2100-lifting')});
   await drag('position-tacit',{afterMove:async()=>{
@@ -371,11 +464,11 @@ try {
   await click('intent-preview');
   await screenshot('2100-intention');
   await outbound('intent',2100);
-  assert.equal(await page.locator('[data-hold]').count(),1);
-  await page.locator('main').focus();
-  await page.keyboard.down('Space');
-  await page.locator('.ending-page').waitFor();
-  await page.keyboard.up('Space');
+  await galleryCheck(2100);
+  // The last era continues to the comparison on its own.
+  await page.locator('[data-auto]').waitFor();
+  await page.locator('.ending-page').waitFor({timeout:15000});
+  await music('ending');
   assert.match((await page.locator('.ending-heading h1').innerText()).toUpperCase(),/^ONE MESSAGE\.\s+EIGHT ERAS\.\s+250 YEARS\.$/);
   assert.equal((await page.locator('.closing-tagline').innerText()).replace(/\s+/g,' '),enTagline);
   assert.equal(await page.locator('.closing-signature strong').innerText(),'REACH.');
@@ -384,11 +477,23 @@ try {
   assert.equal(await page.locator('.ending-page [data-completed="true"]').count(),8);
   for (const era of eras) assert.equal(await page.locator(`[data-comparison-year="${era.year}"] .time-total b`).innerText(),formatDuration(scenarioFor(era.year).seconds,'en',true));
   assert.equal(await page.locator('.ending-message blockquote').innerText(),letter);
-  assert.equal(await page.locator('.ending-page button').count(),1);
+  assert.equal(await page.locator('.ending-page [data-action="replay"]').count(),8);
+  // Replay one era, leave early, and confirm the completed result is restored.
+  await page.locator('[data-comparison-year="1870"] [data-action="replay"]').click();
+  await title(1870);
+  await page.locator('.era-opening').waitFor();
+  await enterExhibit();
+  assert.match(await page.locator('.replay-note').innerText(),/Replaying 1870/);
+  await music(1);
+  await click('replay-back');
+  await page.locator('.ending-page').waitFor();
+  await music('ending');
+  assert.equal(await page.locator('.ending-page [data-completed="true"]').count(),8);
   await page.waitForTimeout(1900);
   await screenshot('ending');
   await assertNoConventionalNavigation();
   await click('language');
+  await music('ending');
   await page.setViewportSize({width:390,height:844});
   assert.equal(await page.locator('.closing-tagline').innerText(),koTagline);
   assert.equal(await page.title(),koTitle);
@@ -397,19 +502,19 @@ try {
   await page.waitForTimeout(1900);
   await screenshot('ending-korean-mobile');
   await click('language');
-  await page.setViewportSize({width:1440,height:900});
+  await page.setViewportSize({width:vw,height:vh});
   await page.locator('.ending-page [data-action="home"]').click();
   await click('reset-open');
   await click('reset');
   assert.equal(await page.locator('.tick.unexplored').count(),8);
+  await music('landing');
 
   namePattern=false;
   await page.setViewportSize({width:390,height:844});
   await click('language');
   assert.equal(await page.locator('html').getAttribute('lang'),'ko');
   assert.equal(await page.locator('h1').innerText(),'REACH.');
-  assert.equal(await page.locator('.opening-headline').innerText(),'하나의 메시지, 여덟 개의 시대, 250년의 여정.');
-  assert.equal(await page.locator('.opening-tagline').innerText(),koTagline);
+  assert.equal(await page.locator('.opening-copy [data-action="start"]').innerText(),'1850년에서 시작');
   await screenshot('korean-mobile-cover');
   await click('start');
   await page.locator('[data-profile="sender"]').fill('긴 작성자 이름'.repeat(4));
@@ -430,6 +535,7 @@ try {
   assert.ok(cues.some(cue=>cue.kind==='rotary' && cue.pitch===440));
   assert.deepEqual(errors,[]);
   assert.deepEqual(external,[]);
+  if (process.env.VIEWPORT_AUDIT) console.log(`Viewport ${vw}x${vh}: ${viewportIssues.length} steps with content off screen`+viewportIssues.map(i=>'\n  '+i).join(''));
   console.log('Chrome passed all eight eras, outbound delivery, actual device manipulation, the ending, final comparison and localization.');
 } finally {
   await browser.close();

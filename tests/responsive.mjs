@@ -128,6 +128,8 @@ try{
       assert.match(await page.locator('[data-delivered]').innerText(),/10초/);
     }
     if(era.year===2100){
+      // Comparison is reached from Explore inside (or the delivery result); there is no persistent tab bar.
+      await click('mode','inside');
       await click('mode','compare');
       await fits(390,era.year);
       assert.equal(await page.locator('[data-comparison-year]').count(),8);

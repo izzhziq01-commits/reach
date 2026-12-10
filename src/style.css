@@ -1,7 +1,7 @@
 @import url('./device-base.css');
 @font-face{font-family:Barlow;src:url('../media/fonts/barlow-condensed-black.woff2') format('woff2');font-weight:900;font-display:swap}
 @font-face{font-family:Noto KR;src:url('../media/fonts/noto-sans-kr.woff2') format('woff2');font-weight:100 900;font-display:swap;unicode-range:U+1100-11FF,U+3130-318F,U+AC00-D7FF}
-:root{--paper:#f2e9d7;--ink:#231d28;--accent:#ac2f15;--signal:#e85a32;--muted:#5e505a;--bg:#f5eddc;--line:#35283b51;--display:Barlow,"Noto KR","Arial Narrow",sans-serif;--body:"Noto KR","Helvetica Neue",Arial,sans-serif;--mono:"SFMono-Regular",Menlo,Consolas,monospace;--gutter:clamp(18px,5vw,92px)}
+:root{--paper:#f2e9d7;--ink:#231d28;--accent:#ac2f15;--signal:#e85a32;--muted:#5e505a;--bg:#f5eddc;--line:#35283b51;--display:Barlow,"Noto KR","Arial Narrow",sans-serif;--body:"Noto KR","Helvetica Neue",Arial,sans-serif;--mono:"SFMono-Regular",Menlo,Consolas,"Noto KR",monospace;--gutter:clamp(18px,5vw,92px)}
 *,*::before,*::after{box-sizing:border-box}
 html{min-width:320px;background:var(--bg);color:var(--ink)}
 body{margin:0;font:16px/1.48 var(--body);font-synthesis:none}

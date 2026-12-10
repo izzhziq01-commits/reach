@@ -61,7 +61,7 @@ function sms(s,l) {
   return `<div class="sms-interface">
     <div class="lcd"><span>NOKIA 3310 / SMS</span>${s.stage < 4 ? `<strong>${instructions[s.stage]}</strong>` : `<output aria-live="polite">${escape(s.draft) || t('Write message','메시지 작성')}</output>`}</div>
     ${s.stage < 4 ? `<div class="row">${steps[s.stage]}${s.stage > 0 ? b('stage','Back','뒤로','quiet',String(s.stage-1)) : ''}</div>` : `
-    <p class="hint">${t('Tap a number key repeatedly to choose a letter. Pause before entering another letter on the same key.','반복해서 누르면 글자가 바뀝니다. 같은 키로 다음 글자를 입력하려면 잠깐 기다리세요.')}</p>
+    <p class="hint keypad-hint" data-keypad-hint><strong>${t('Press the keys on the phone.','휴대전화의 키를 누르세요.')}</strong><span>${t('Tap a number key repeatedly to choose a letter: 2 gives a, b, c. Pause before the next letter on the same key.','같은 숫자 키를 여러 번 누르면 글자가 바뀝니다. 2는 a, b, c입니다. 같은 키로 다음 글자를 입력하려면 잠깐 기다리세요.')}</span></p>
     <details class="alternative" ${s.alt ? 'open' : ''}><summary>${s.longMessage?t('Shorten previous message','이전 메시지 줄이기'):t('Type instead','직접 입력하기')}</summary>${s.longMessage?`<p class="hint">${t('SMS allows 160 characters. Use the original below as a reference for a shorter message.','문자 메시지는 160자까지 보낼 수 있습니다. 아래 원문을 참고해 짧게 써 보세요.')}</p><blockquote>${escape(s.longMessage)}</blockquote>`:''}${draft(s,l,160,false)}</details>
     <div class="row sms-actions">${b('delete','Backspace','지우기','quiet')}<output id="count">${s.draft.length} / 160</output>${b('transmit','Send SMS','문자 보내기','primary','sms',s.draft.trim() ? '' : 'disabled')}</div>
     `}</div>`;
@@ -174,7 +174,7 @@ export function phoneArtifact(s,t,opened) {
     <img src="./media/objects/nokia-front.webp" alt="${t('Assembled grey Nokia 3310','조립 상태의 회색 노키아 3310')}" fetchpriority="high">
     <div class="hardware-lcd" data-contact="${s.stage===3}" aria-hidden="true">${!opened?'3310':s.busy?t('Sending…','전송 중…'):s.completed?t('Sent','전송됨'):s.stage===4?escape(s.draft)||t('New message','새 메시지'):['','MENU','CONTACTS',t('Minji','민지')][s.stage]}</div>
     ${opened && !s.busy && !s.delivery && s.stage>0 && s.stage<4 ? button('stage',`<span class="sr-only">${[null,t('Contacts','연락처'),t('Minji','민지'),t('Write SMS','문자 작성')][s.stage]}</span>`,'hardware-key menu-key',s.stage+1,'style="--key-x:50%;--key-y:53.8%"') : ''}
-    ${keys?`<div class="phone-keys" role="group" aria-label="${t('Multi-tap keypad','멀티탭 키패드')}">${[...'123456789*0#'].map((key,i)=>{
+    ${keys?`<div class="phone-keys" ${s.keyed?'':'data-invite'} role="group" aria-label="${t('Multi-tap keypad','멀티탭 키패드')}">${[...'123456789*0#'].map((key,i)=>{
       const [x,y]=keyPositions[i];
       return button('key',`<span class="sr-only">${key} ${keyLabels[key]}</span>`,'hardware-key',key,`style="--key-x:${x}%;--key-y:${y}%"`);
     }).join('')}</div>`:''}
