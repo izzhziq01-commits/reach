@@ -9,6 +9,7 @@ import { photography, nokiaLayers } from './anatomy.mjs';
 import { formatDuration, postalRoute, scenarioFor } from './journey.mjs';
 import { modelYears } from './viewer3d/models/index.mjs';
 import { galleryView } from './gallery.mjs';
+import { signalLine } from './signal-line.mjs';
 
 // Set to false by app.mjs when WebGL is unavailable, so Inside falls back to the still diagram.
 export const viewerSupport = { webgl: true };
@@ -30,9 +31,10 @@ function timeline(s,t,tr) {
   return `<nav class="timeline shell" aria-label="${t('Exhibition chapters','전시 타임라인')}">${group(0,boundary,'documented','history')}${group(boundary,eras.length,'speculative','future')}</nav>`;
 }
 
-function header(preferences,t,tr,view) {
+function header(preferences,t,tr,view,s) {
   return `<header class="exhibit-tools">
     ${view==='home'?'':`<button type="button" class="brand" data-action="home" aria-label="REACH. ${t('Home','홈')}"><strong>REACH<span>.</span></strong></button>`}
+    ${view==='chapter' && !s.replay ? signalLine(s,t) : ''}
     ${['home','onboarding','departure'].includes(view)?`<button type="button" class="language-switch" data-action="language" lang="${preferences.language==='en'?'ko':'en'}">${preferences.language==='en'?'한국어로 보기':'View in English'}</button>`:''}
     <button type="button" class="exhibit-menu-trigger" popovertarget="exhibit-menu">${t('Menu','메뉴')}</button>
     <nav id="exhibit-menu" class="exhibit-menu" popover aria-label="${t('Exhibition menu','전시 메뉴')}">
@@ -329,6 +331,6 @@ function sources(t,tr) {
 export function renderView(s,p,t,tr) {
   const pages = { home, onboarding:t=>onboarding(s,t), departure:t=>departure(s,t), chapter: (t,tr)=>chapter(s,t,tr),
     ending: (t,tr)=>ending(s,t,tr), sources };
-  return header(p,t,tr,s.view)+pages[s.view](t,tr)+`<div class="sr-only">${timeline(s,t,tr)}</div>`+travelOverlay()+transmissionOverlay(t)+
+  return header(p,t,tr,s.view,s)+pages[s.view](t,tr)+`<div class="sr-only">${timeline(s,t,tr)}</div>`+travelOverlay()+transmissionOverlay(t)+
     `<dialog id="reset-dialog" aria-labelledby="reset-title"><h2 id="reset-title">${tr('restart')}</h2><p>${t('Clear this visitor’s choices and return to the opening?','이번 관람의 선택을 지우고 시작 화면으로 돌아갈까요?')}</p><div class="row">${button('reset-close',tr('cancel'),'quiet')}${button('reset',tr('reset'),'primary')}</div></dialog>`;
 }

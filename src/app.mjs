@@ -664,6 +664,8 @@ function perform(action,value) {
   }
   if (traveler.active() || manipulation.active()) return;
   if (action === 'previous' && s.view === 'chapter' && s.index > 0 && !s.replay) return go(s.index-1);
+  // The signal line lets a visitor skip ahead or return to any era; a message in progress (sending) is never cut off.
+  if (action === 'jump' && s.view === 'chapter' && !s.replay && !ch.busy && !ch.booting) { const to=Number(value); if (to!==s.index && eras[to]) { silenceAll(); return go(to); } return; }
   if (action === 'advance' && s.view === 'chapter') return advance();
   if (action === 'replay-back') return endReplay();
   if (action === 'replay' && s.view === 'ending') return startReplay(Number(value));

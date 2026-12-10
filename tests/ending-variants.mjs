@@ -42,7 +42,7 @@ try{
   assert.match(await page.locator('.ending-page h1').innerText(),/One message.*250 years/is);
   assert.equal(await page.locator('.ending-message').count(),0);
   assert.equal(await page.locator('[data-comparison-year="1850"]').getAttribute('data-completed'),'false');
-  assert.match(await page.locator('[data-comparison-year="1850"]').innerText(),/Scenario only/);
+  assert.match(await page.locator('[data-comparison-year="1850"]').innerText(),/Not sent · scenario only/);
   assert.equal(await page.locator('[data-comparison-year="1850"] .time-total').innerText(),'14 days');
   assert.equal(await page.locator('[data-comparison-year="1985"]').getAttribute('data-completed'),'false');
   assert.equal(await page.locator('[data-comparison-year="2026"]').getAttribute('data-completed'),'true');

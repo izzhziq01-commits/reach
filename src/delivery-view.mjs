@@ -45,7 +45,7 @@ export function timeComparison(chapters,eras,t,ending=false) {
     ${ending?`<p class="replay-invite">${t('Select any era to experience it again.','다시 체험할 시대를 고르세요.')}</p>`:''}
     <ol>${eras.map((era,i)=>{
       const {seconds,live,fiction}=scenarios[i];
-      const status=ending&&!chapters[i].completed?t('Scenario only','시나리오 예시'):'';
+      const status=ending&&!chapters[i].completed?t('Not sent · scenario only','보내지 않음 · 시나리오 예시'):'';
       const label=[live?t('Connection time','연결 시간'):t('Delivery','전달'),fiction?t('Speculative','가상'):'',status].filter(Boolean).join(' · ');
       return `<li class="time-row" data-comparison-year="${era.year}" data-completed="${chapters[i].completed}" style="--order:${i}">
         ${ending?`<figure class="ending-thumbnail">${exhibitImage(era.year)}</figure>`:''}

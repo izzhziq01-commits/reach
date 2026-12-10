@@ -263,6 +263,8 @@ try {
   assert.equal(await overlay.isVisible(),false);
   await music(1);
   assert.equal(await page.locator('button[data-year-marker], a[data-year-marker]').count(),0);
+  assert.equal(await page.locator('.signal-line [data-action="jump"]').count(),8);
+  assert.equal(await page.locator('.signal-line [aria-current="step"]').getAttribute('data-value'),'1');
   await title(1870);
   await enterExhibit();
   await screenshot('1870-binding');

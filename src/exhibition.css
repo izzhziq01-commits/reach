@@ -285,3 +285,43 @@ body:has(.opening) .exhibit-menu-trigger{color:#231d28;text-shadow:0 0 3px #fff7
 
 /* Cover: the wordmark stands alone above the start button */
 .opening .opening-actions{margin-top:clamp(28px,4.5vh,48px)}
+
+/* Signal line: the exhibition's eight eras as one continuous transmission. Each stretch is drawn in its era's signal;
+   sent stretches carry full signal, unvisited ones are faint, the current one flows. Every stretch is a way in. */
+.signal-line{pointer-events:auto;flex:1;max-width:min(760px,60vw);margin-inline:auto;padding:0 clamp(.5rem,1.2vw,1rem);color:#fff7e7;
+  background:#231d28c4;box-shadow:0 0 0 1px #fff7e71f inset}
+@supports (backdrop-filter:blur(1px)){.signal-line{background:#231d28a8;backdrop-filter:blur(8px) saturate(1.2)}}
+.signal-line ol{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));margin:0;padding:0;list-style:none}
+.signal-line button{position:relative;display:grid;justify-items:center;gap:1px;width:100%;min-height:44px;padding:4px 0 2px;border:0;background:none;color:inherit;cursor:pointer}
+.signal-line svg{display:block;width:100%;height:18px;overflow:visible}
+.signal-line path{fill:none;stroke:currentColor;stroke-width:1.6;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
+.signal-ghost{opacity:0}
+.signal-line [data-kind="ink"] path{stroke-width:2}
+.signal-line [data-kind="morse"] path{stroke-dasharray:9 4 1.5 4;stroke-width:2.2}
+.signal-line [data-kind="pixel"] path{stroke-linecap:square;stroke-linejoin:miter}
+.signal-line [data-kind="packet"] path{stroke-dasharray:6 3;stroke-width:5;stroke-linecap:butt}
+.signal-line [data-kind="light"] path{stroke-dasharray:0 7;stroke-width:3.2}
+.signal-line [data-kind="trace"] path{stroke-dasharray:0 16;stroke-width:2.4}
+.signal-line [data-kind="trace"] .signal-trace{opacity:.55}
+.signal-line li[data-state="unexplored"] .signal-trace{opacity:.32}
+.signal-line li[data-state="visited"]:not([data-here]) .signal-trace{opacity:.62}
+.signal-year{font:600 .66rem/1 var(--mono);letter-spacing:.04em;opacity:.78}
+.signal-line li[data-state="unexplored"] .signal-year{opacity:.5}
+.signal-line li[data-state="completed"] .signal-year::before{content:"✓ ";font-size:.85em}
+.signal-line li[data-here] .signal-year{opacity:1;font-weight:800;background:#fff7e7;color:#231d28;padding:2px 4px;margin-top:-2px;filter:none}
+.signal-line li[data-here] path{stroke-width:2.6}
+.signal-line li[data-here][data-kind="packet"] path{stroke-width:6}
+.signal-name{position:absolute;top:calc(100% + 4px);left:50%;translate:-50% 0;white-space:nowrap;padding:3px 6px;background:#231d28;color:#fff7e7;font:600 .72rem/1.2 var(--body);opacity:0;pointer-events:none;transition:opacity .15s}
+.signal-line button:is(:hover,:focus-visible) .signal-name{opacity:1}
+.signal-line button:is(:hover,:focus-visible) .signal-trace{opacity:1}
+.signal-line button:focus-visible{outline:2px solid #ffe7b9;outline-offset:-2px}
+@media (prefers-reduced-motion:no-preference){
+  .signal-line li[data-here] .signal-ghost{opacity:1;stroke-dasharray:14 86;animation:signal-run 2.6s linear infinite;stroke-width:3.4;color:#ff8e66}
+  .signal-line li[data-here][data-kind="packet"] .signal-ghost{stroke-width:6}
+}
+@keyframes signal-run{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+@media (max-width:740px){
+  .signal-line{max-width:none;margin-inline:.5rem;padding:0 .35rem}
+  .signal-line li:not([data-here]) .signal-year{font-size:0}
+  .signal-line li:not([data-here]) .signal-year::before{font-size:.6rem}
+}
