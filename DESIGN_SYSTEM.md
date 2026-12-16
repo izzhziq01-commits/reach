@@ -20,9 +20,9 @@ Less interface, more immersion, clearer interaction. `src/staging.css` is the ar
 | 1985 | apricot wall | telephone hangs from the top right, number on a paper slip |
 | 2000 | ice blue | handset at full height, its own keys and LCD do the work |
 | 2005 | green room | the monitor photograph fills the scene, Messenger runs on its screen |
-| 2026 | coral | phone lies diagonally, the five ways to reach someone are a plain list |
+| 2026 | coral | the phone lies on its charger, then stands facing the visitor; the five ways to reach someone are on its screen |
 | 2040 | sand, then the library | wearer and stand first, then the view through the glasses with caption-like text |
-| 2100 | warm grey | the cuff at large scale, intention chosen as words in a sentence |
+| 2100 | warm grey | the cuff at large scale, intention chosen as words; contours inside the cuff take the shape of the choice |
 
 Results keep the same surface and give the duration the largest type. Sending scenes darken the same photograph. The closing scene sets eight durations on a logarithmic scale against plum and ends on "Different technologies. Same human intention."
 

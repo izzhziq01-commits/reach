@@ -1,5 +1,5 @@
 import { postalRoute } from './journey.mjs';
-import { currentSetup, desktopHardware, setups } from './physical-scenes.mjs';
+import { contact, currentSetup, desktopHardware, setups } from './physical-scenes.mjs';
 import { canStepBack } from './recovery.mjs';
 import { cablePath } from './manipulation.mjs';
 
@@ -126,12 +126,12 @@ function gestureCue(step,t) {
   let route='';
   if (step.to) {
     // A part that slides off in place needs its arrow on top of it, starting clear of the hand.
-    const [ax,ay]=step.slide?[step.from[0],step.from[1]-75]:step.from,[bx,by]=step.slide?[step.to[0],step.to[1]-95]:step.to;
+    const [ax,ay]=step.slide?[step.from[0],step.from[1]-75]:contact(step,step.from),[bx,by]=step.slide?[step.to[0],step.to[1]-95]:contact(step,step.to);
     const length=Math.hypot(bx-ax,by-ay),ux=(bx-ax)/length,uy=(by-ay)/length;
     const reach=step.slide?length:Math.max(length*.45,length-46);
     const [tx,ty]=[ax+ux*reach,ay+uy*reach];
     const head=[[tx,ty],[tx-ux*20-uy*10,ty-uy*20+ux*10],[tx-ux*20+uy*10,ty-uy*20-ux*10]].map(point=>point.map(Math.round).join(',')).join(' ');
-    route=`<svg class="cue-route ${step.slide?'cue-over':''}" viewBox="0 0 1000 520" preserveAspectRatio="none" aria-hidden="true"><path class="cue-edge" d="M${ax} ${ay}L${tx-ux*16} ${ty-uy*16}"/><path d="M${ax} ${ay}L${tx-ux*16} ${ty-uy*16}"/><polygon points="${head}"/></svg>`;
+    route=`<svg class="cue-route ${step.slide||step.rest?'cue-over':''}" viewBox="0 0 1000 520" preserveAspectRatio="none" aria-hidden="true"><path class="cue-edge" d="M${ax} ${ay}L${tx-ux*16} ${ty-uy*16}"/><path d="M${ax} ${ay}L${tx-ux*16} ${ty-uy*16}"/><polygon points="${head}"/></svg>`;
   }
   return `${route}<span class="cue-hand cue-${style} ${step.from[0]>780?'cue-left':step.from[0]>600?'cue-mid':''}" style="${at}${travel}" aria-hidden="true"><i></i>${hand}<b>${word}</b></span>`;
 }
@@ -147,8 +147,8 @@ export function physicalView(era,chapter,t) {
   const steps=setups[era.year];
   const locked=step.requiresDraft && !chapter.draft.trim();
   const ring=step.hold?'<svg class="hold-ring" viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="35"/><circle cx="40" cy="40" r="35" pathLength="1"/></svg>':'';
-  const grip = chapter.booting ? '' : `<button type="button" class="work-grip grip-${id}" data-grip="${id}" style="${placement(step.from,productSize[id] ?? sizes[id])}" aria-label="${t(...step.label)}" aria-describedby="work-instruction" ${locked?'disabled':''}>${object(id,t,chapter)}${ring}</button>`;
-  const marks = step.to && !step.slide ? `<i class="work-target ${step.to[1]<step.from[1]-60 && Math.abs(step.to[0]-step.from[0])<80?'label-above':''}" data-drop ${locked?'hidden':''} style="${placement(step.to)}" aria-hidden="true"><b>${step.axis==='y'?t('To here','여기까지'):t('Drop here','여기에 놓기')}</b></i>` : step.to ? `<i class="work-target slide-target" data-drop style="${placement(step.to)}" aria-hidden="true"></i>` : '';
+  const grip = chapter.booting ? '' : `<button type="button" class="work-grip grip-${id}" data-grip="${id}" style="${placement(step.rest ?? step.from,productSize[id] ?? sizes[id])}" aria-label="${t(...step.label)}" aria-describedby="work-instruction" ${locked?'disabled':''}>${object(id,t,chapter)}${ring}</button>`;
+  const marks = step.to && !step.slide ? `<i class="work-target ${step.rest?'target-over':''} ${step.to[1]<step.from[1]-60 && Math.abs(step.to[0]-step.from[0])<80?'label-above':''}" data-drop ${locked?'hidden':''} style="${placement(contact(step,step.to))}${step.ring?`--ring:${step.ring}%`:''}" aria-hidden="true"><b>${step.axis==='y'?t('To here','여기까지'):t('Drop here','여기에 놓기')}</b></i>` : step.to ? `<i class="work-target slide-target" data-drop style="${placement(step.to)}" aria-hidden="true"></i>` : '';
   const done=chapter.justDone && steps.find(item=>item.id===chapter.justDone)?.done;
   return `<figure class="workshop" data-setup="${id}">
     <figcaption class="work-caption">

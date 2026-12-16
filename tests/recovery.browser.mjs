@@ -117,7 +117,10 @@ try{
   // 2100
   await click('jump',7); await at('case-tacit'); for(const id of ['case-tacit','position-tacit']) await drag(id);
   await press('calibrate-tacit',900);
-  assert.equal(await act('intent-preview').isDisabled(),true);
+  // Until both choices are made the button is locked and the instruction stands in its place.
+  assert.equal(await page.locator('[data-action="intent-preview"]').isDisabled(),true);
+  assert.equal(await page.locator('[data-action="intent-preview"]').isVisible(),false);
+  assert.match(await page.locator('.intent-next').innerText(),/one from each line/);
   await click('intent','act:0'); await click('intent','tone:1'); await click('intent-preview');
   await click('step-back'); assert.equal(await page.locator('[data-intent="tone"] [aria-pressed="true"]').innerText(),'Direct');
   // Introductions can be switched back on.

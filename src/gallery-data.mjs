@@ -1,6 +1,24 @@
 // Generated from the individually verified source records; the full record is public/media/gallery/manifest.json.
-export const galleryKinds = {"painting": ["Painting", "회화"], "engraving": ["Period engraving", "당대 판화"], "reference": ["Present-day reference", "현재의 참고 사진"], "speculative": ["Speculative visualization", "추측적 시각화"]};
-export const galleryNotes = {"2000": ["Photographs from 2005–2008 of comparable phones of the period. No openly licensed photograph of people using a Nokia 3310 was found.", "2005–2008년 같은 시기의 휴대전화를 찍은 사진입니다. 노키아 3310을 쓰는 사람을 찍은 공개 라이선스 사진은 찾지 못했습니다."], "2005": ["Computer use in 2006–2007. Screens are not legible, so specific messenger software is not identified.", "2006–2007년의 컴퓨터 사용 모습입니다. 화면이 보이지 않아 특정 메신저 프로그램은 식별하지 않았습니다."], "2040": ["Present-day smart glasses and headsets, 2013–2026, with one labelled speculative image. None shows confirmed 2040 technology.", "2013–2026년 현재의 스마트 안경과 헤드셋, 그리고 표시된 추측 이미지 한 장입니다. 확정된 2040년 기술을 보여 주는 사진은 없습니다."], "2100": ["Present-day non-invasive brain-computer interface research. Today’s systems detect limited signals; they cannot read thoughts.", "현재의 비침습 뇌-컴퓨터 인터페이스 연구입니다. 오늘날의 시스템은 제한된 신호만 감지하며 생각을 읽지 못합니다."], "1850": ["Archival photographs, with period paintings and an engraving where photographs of letter writing are scarce.", "기록 사진과 함께, 편지 쓰는 모습의 사진이 드문 부분은 당대 회화와 판화로 보완했습니다."]};
+export const galleryKinds = {"painting": ["Painting", "회화"], "engraving": ["Period engraving", "당대 판화"], "reference": ["Present day", "현재"], "speculative": ["Imagined for this exhibit", "전시를 위한 상상도"]};
+// One curated sentence or two per era. Dates and kinds match the captions; limits of the selection are in galleryAbout.
+export const galleryNotes = {
+  1850: ['Letters written, carried and waited for. Photographers caught the carriers; painters caught the writing and the waiting.','쓰고, 나르고, 기다리던 편지. 사진은 편지를 나르던 사람들을, 그림은 쓰고 기다리던 순간을 남겼습니다.'],
+  1870: ['Operators at their desks and messengers at the door. These photographs come from later years, about 1901 to 1918, when telegrams were still delivered by hand.','책상 앞의 전신 기사와 문 앞의 배달원. 전보를 여전히 손으로 전하던 1901–1918년경, 조금 뒤 시대의 사진입니다.'],
+  1985: ['A call tied you to wherever the telephone was: a ranch, a campsite, a studio, a street corner. 1985 to 1988.','통화를 하려면 전화기가 있는 곳에 있어야 했습니다. 목장, 야영장, 방송국, 길모퉁이. 1985–1988년.'],
+  2000: ['The phone leaves the house and goes everywhere. Other phones of the decade, in other hands, 2005 to 2008.','전화기가 집을 나와 어디든 함께 갑니다. 같은 2000년대의 다른 휴대전화와 사람들, 2005–2008년.'],
+  2005: ['The computer becomes a place to meet: LAN parties, internet cafés, classrooms. 2006 to 2007.','컴퓨터가 만남의 장소가 됩니다. 랜 파티, 인터넷 카페, 교실. 2006–2007년.'],
+  2026: ['Film it, read it, scan it, call. One year, one kind of device, many ordinary days.','찍고, 읽고, 스캔하고, 전화합니다. 2026년 한 해, 하나의 기기로 보낸 평범한 날들.'],
+  2040: ['The first steps are already here: glasses and headsets worn between 2013 and 2026. Only the last picture is imagined.','첫걸음은 이미 시작됐습니다. 2013–2026년에 실제로 착용한 안경과 헤드셋입니다. 마지막 그림만 상상입니다.'],
+  2100: ['Today’s research, not tomorrow’s device. Between 2012 and 2021, people wore sensors that pick up faint signals from the brain.','미래의 기기가 아니라 오늘의 연구입니다. 2012–2021년, 뇌의 희미한 신호를 감지하는 센서를 착용한 사람들입니다.']
+};
+export const galleryAbout = {
+  1850: ['Photographs of people writing letters are rare from this period, so paintings and an engraving of the time complete the selection. Each is labelled.','이 시기에 편지 쓰는 사람을 찍은 사진은 드물어 당대 회화와 판화를 함께 실었습니다. 각각 종류를 표시했습니다.'],
+  1870: ['All photographs are later than 1870, the year of this chapter.','모든 사진은 이 장의 배경인 1870년보다 뒤에 촬영됐습니다.'],
+  2000: ['None of the phones shown is identified as the Nokia 3310 in this chapter. No openly licensed photograph of one in use was found.','사진 속 휴대전화는 이 장의 노키아 3310으로 확인된 것이 아닙니다. 3310을 사용하는 모습의 공개 라이선스 사진은 찾지 못했습니다.'],
+  2005: ['Screens are not legible, so no messenger program is identified.','화면을 알아볼 수 없어 메신저 프로그램은 특정하지 않았습니다.'],
+  2040: ['These are existing products and prototypes. None is a confirmed 2040 technology.','실제로 존재하는 제품과 시제품입니다. 확정된 2040년의 기술은 아닙니다.'],
+  2100: ['Present-day systems detect limited signals. They cannot read thoughts.','오늘날의 시스템은 제한된 신호만 감지하며 생각을 읽지 못합니다.']
+};
 export const gallery = {
 "1850": [
 {

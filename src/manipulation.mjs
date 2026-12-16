@@ -25,12 +25,16 @@ export function cablePath([a,b],[x,y],type,seated=false) {
   return `${lead} C ${a+138} ${rest}, ${x-106} ${rest}, ${x} ${y}`;
 }
 
+const reach = step => (step.radius ?? (step.waypoint ? 42 : 66)) * 1.45;
+// Whether the visitor brings the part's tip or the hand itself to the ring, the part is drawn onto its contact point.
+export const pull = (step,point) => .44+.56*clamp((reach(step)-distance(step.to,point))/(reach(step)*.22),1);
+
 export function fits(step,point,passed) {
   if (!step.to || (step.waypoint && !passed)) return false;
   if (step.slide) return step.slide.reduce((travel,axis,i)=>travel+(point[i]-step.from[i])*axis,0)>=58;
   const delta = distance(step.to,point);
   // Forgiving drop zone: a release reasonably near the target snaps into place; a nearer wrong target still refuses.
-  return delta < (step.radius ?? (step.waypoint ? 42 : 66)) * 1.45 && !step.wrong?.some(other=>distance(other,point)<delta);
+  return delta < reach(step) && !step.wrong?.some(other=>distance(other,point)<delta);
 }
 
 export function createManipulation(root,{configured,ready,complete,refuse}) {
@@ -38,7 +42,8 @@ export function createManipulation(root,{configured,ready,complete,refuse}) {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 
   function paint(g,point,progress=0) {
-    const [x,y]=point;
+    // A part that folds in place keeps its position; only the fold follows the hand.
+    const [x,y]=g.step.rest ?? point;
     let rotation=0;
     if (g.step.angle) rotation=g.step.angle*clamp((x-g.step.from[0])/(g.step.to[0]-g.step.from[0]),1);
     if (g.step.cable && g.step.to) {
@@ -54,7 +59,7 @@ export function createManipulation(root,{configured,ready,complete,refuse}) {
       const resting = g.step.to && distance(g.step.to,point)<8 && g.step.id==='magsafe';
       g.handle.style.setProperty('--lift',resting ? 0 : clamp(distance(g.step.from,point)/68,1));
     }
-    g.handle.style.setProperty('--fold',g.step.id==='fold' ? `${-128*clamp((g.step.from[0]-x)/204,1)}deg` : '0deg');
+    g.handle.style.setProperty('--fold',g.step.id==='fold' ? `${-168*clamp((g.step.from[0]-point[0])/(g.step.from[0]-g.step.to[0]),1)}deg` : '0deg');
     g.handle.style.setProperty('--flip',g.step.id==='inspect' ? `${g.accepted?180:180*clamp((x-g.step.from[0])/155,1)}deg` : '0deg');
     g.stage.style.setProperty('--optic',progress);
     for (const path of g.stage.querySelectorAll('[data-live-wire]')) path.setAttribute('d',cablePath(g.step.cable,point,g.step.id));
@@ -161,7 +166,7 @@ export function createManipulation(root,{configured,ready,complete,refuse}) {
     const valid=fits(g.step,raw,g.passed);
     g.stage.dataset.aligned=String(valid);
     const bounded=[clamp(raw[0],width),clamp(raw[1],height)];
-    paint(g,valid && !g.step.slide ? mix(bounded,g.step.to,.44) : bounded);
+    paint(g,valid && !g.step.slide ? mix(bounded,g.step.to,pull(g.step,raw)) : bounded);
   });
 
   root.addEventListener('pointerup',event=>{

@@ -4,6 +4,7 @@ import { createSession, fictionalNumber, measureAction, tap, backspace } from '.
 import { arm, silence, feedback, soundscape, pauseSound, transmissionSound, closingSound, physicalSound } from './audio.mjs';
 import { dialLimit } from './hardware-view.mjs';
 import { renderView, advanceCue } from './views.mjs';
+import { syncIntentionWave } from './intention-wave.mjs';
 import { initGallery, captureGallery, restoreGallery } from './gallery.mjs';
 import { escape, intentFields } from './devices.mjs';
 import { dashThreshold, morseWord, pulseSymbol, pageNumber } from './early-devices.mjs';
@@ -283,6 +284,7 @@ function render(focus = false) {
   document.documentElement.toggleAttribute('data-introduction',introducing());
   const galleryFocused = restoreGallery(root,galleryState);
   syncAuto();
+  syncIntentionWave(root,state());
   updateMusic();
   if (s.view==='chapter') for (const offset of [-1,0,1,2]) preload(s.index+offset);
   sceneSound();
@@ -362,7 +364,7 @@ function go(index) {
   s.autoPaused = chapter.completed;
   if (!chapter.visited && index>0 && s.message) {
     if (current().year===2000 && s.message.length>160) chapter.longMessage=s.message;
-    else chapter.draft=s.message;
+    else { chapter.draft=s.message; chapter.sample=s.sample; }
   }
   chapter.visited = true;
   navigate('chapter');
@@ -498,13 +500,24 @@ function send(method) {
   if (method==='telegram' && ch.morse.join(' ')!==morseWord.join(' ')) return;
   if (['sms','im','text','group','spatial','assisted','intent'].includes(method) && !ch.draft.trim()) return;
   ch.sent=method==='telegram'?'MEET':ch.draft.trim()||s.message||t(...talk);
-  if (method==='post' && !s.originalLetter) s.originalLetter=ch.sent;
-  if (method!=='telegram' && !(method==='sms' && ch.longMessage)) s.message=ch.sent;
+  if (method==='post' && !s.originalLetter) { s.originalLetter=ch.sent; s.letterSample=ch.sample; }
+  if (method!=='telegram' && !(method==='sms' && ch.longMessage)) { s.message=ch.sent; s.sample=ch.sample; }
   ch.method=method;
   if (method==='call') ch.dialSeconds=Math.round((performance.now()-(ch.dialStarted||performance.now()))/1000);
   ch.signal='';
   ch.pending=null;
   beginDispatch(method);
+}
+
+// Wording the exhibit wrote keeps its language pair, so it can follow the language switch. Anything the visitor edits is theirs.
+function suggest(ch,pair) {
+  if (s.message) { ch.draft=s.message; ch.sample=s.sample; }
+  else { ch.draft=t(...pair); ch.sample=pair; }
+}
+function translateSamples() {
+  for (const ch of s.chapters) if (ch.sample) { if (ch.draft) ch.draft=t(...ch.sample); if (ch.sent && ch.method!=='telegram') ch.sent=t(...ch.sample); }
+  if (s.sample && s.message) s.message=t(...s.sample);
+  if (s.letterSample) s.originalLetter=t(...s.letterSample);
 }
 
 const actions = {
@@ -546,30 +559,33 @@ const actions = {
   erase: ch => { ch.digits = ch.digits.slice(0,-1); ch.signal = ''; },
   'clear-number': ch => { ch.digits = ''; ch.signal = ''; },
   intent: (ch,v) => { const [field,choice]=v.split(':'); if (intentFields.some(([id])=>id===field)) ch[field]=choice; },
-  key: (ch,v) => { ch.keyed=true; tap(ch,v,performance.now()); feedback('key',preferences.sound,v); },
-  delete: ch => backspace(ch),
-  fill: ch => { ch.draft = (current().year!==1850 && !ch.longMessage && s.message) || t(...talk); ch.pending = null; },
-  emoji: ch => { if (ch.draft.length < 159) ch.draft += ' ☺'; },
+  key: (ch,v) => { ch.sample=null; ch.keyed=true; tap(ch,v,performance.now()); feedback('key',preferences.sound,v); },
+  delete: ch => { ch.sample=null; backspace(ch); },
+  fill: ch => {
+    if (current().year!==1850 && !ch.longMessage && s.message) { ch.draft=s.message; ch.sample=s.sample; } else suggest(ch,talk);
+    ch.pending = null;
+  },
+  emoji: ch => { ch.sample=null; if (ch.draft.length < 159) ch.draft += ' ☺'; },
   attach: ch => { ch.attachment = ch.attachment ? '' : 'library'; },
-  method: (ch,v) => { ch.choice = v; },
+  method: (ch,v) => { ch.choice = v; ch.justDone=''; },
   voice: ch => { ch.voice = true; speakInvitation(ch.draft.trim()||t(...talk)); },
   assist: ch => {
-    ch.draft ||= s.message || t(...talk);
+    if (!ch.draft) suggest(ch,talk);
     ch.assisted = true;
     feedback('scene-spatial',preferences.sound);
   },
   'intent-preview': ch => {
     if (!intentFields.every(([id])=>ch[id])) return;
     const wording = ch.act==='1' ? [
-      ['Let’s spend some time together.','같이 시간을 보내요.'],
-      ['Can we spend some time together?','같이 시간을 보낼 수 있을까요?'],
-      ['If you’d like, we can spend some time together.','괜찮다면 같이 시간을 보내요.']
+      ['Let’s spend some time together.','우리 같이 시간 보내요.'],
+      ['Can we spend some time together?','같이 시간 보낼 수 있어요?'],
+      ['If you’d like, we can spend some time together.','괜찮으시면 같이 시간을 보내면 좋겠어요.']
     ] : [
       talk,
-      ['Can we meet sometime?','언젠가 만날 수 있을까요?'],
-      ['If you’d like, we can meet sometime.','괜찮다면 언젠가 만나요.']
+      ['Can we meet sometime?','우리 언제 만날 수 있어요?'],
+      ['If you’d like, we can meet sometime.','괜찮으시면 언젠가 만나면 좋겠어요.']
     ];
-    ch.draft ||= s.message || t(...wording[Number(ch.tone)]);
+    if (!ch.draft) suggest(ch,wording[Number(ch.tone)]);
     ch.stage = 1;
     ch.signal = '';
   },
@@ -623,6 +639,7 @@ function perform(action,value) {
       break;
     case 'language':
       preferences.language = t('ko','en');
+      translateSamples();
       try { localStorage.setItem('disconnected-language',preferences.language); } catch {}
       break;
     case 'close-menu':
@@ -719,6 +736,7 @@ root.addEventListener('input',e=>{
   const ch = state();
   record();
   ch.draft = e.target.value;
+  ch.sample = null;
   ch.pending = null;
   const count = root.querySelector('#count');
   if (count) count.value = ch.draft.length + ' / ' + e.target.maxLength;

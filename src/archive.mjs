@@ -94,4 +94,4 @@ export const eras = catalog.filter(era=>primaryYears.has(era.year));
 export const archivedEras = catalog.filter(era=>!primaryYears.has(era.year));
 export const eraIndex = year => eras.findIndex(era=>era.year === year);
 
-export const talk = bi('Let’s meet someday.', '언젠가 만나요.');
+export const talk = bi('Let’s meet someday.', '언젠가 꼭 만나고 싶어요.');

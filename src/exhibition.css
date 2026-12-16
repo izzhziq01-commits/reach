@@ -71,8 +71,6 @@
   .chapter:is([data-year="1870"],[data-year="2005"]) .era-opening::after{background:linear-gradient(270deg,#160f16e6,transparent 92%)}
   .chapter[data-year="2005"] .era-opening>img{object-position:32% 50%}
   .chapter[data-year="2100"] .era-opening{align-items:end}
-  .chapter[data-year="2100"] .era-opening-copy{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.5rem 2rem;align-items:end}
-  .chapter[data-year="2100"] .era-opening-copy :is(.era-period,.era-premise,.era-entry){grid-column:1/-1;justify-self:start}
 }
 .chapter .chapter-grid.wearer-view .artifact{grid-area:auto;justify-self:stretch}
 .chapter .chapter-grid.wearer-view .artifact>img{position:absolute;inset:0}

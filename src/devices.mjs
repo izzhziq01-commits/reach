@@ -93,16 +93,55 @@ function touchscreen(s,l) {
     ${s.attachment ? `<p class="hint">${t('Attached · Library entrance','첨부됨 · 도서관 입구')}</p>` : ''}`}</div>`;
 }
 
+const shape=d=>`<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const methodIcons={
+  text:shape('<path d="M4 5h16v11H11l-4.5 4v-4H4z"/>'),
+  voice:shape('<path d="M12 4v9m0 0a3 3 0 0 1-3-3V7a3 3 0 0 1 6 0v3a3 3 0 0 1-3 3zM6 10.5a6 6 0 0 0 12 0M12 16.5V20"/>'),
+  video:shape('<path d="M3.5 7h11v10h-11zM14.5 11l6-3.5v9l-6-3.5"/>'),
+  group:shape('<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.4-4 2.6-5.8 5.5-5.8s5.1 1.8 5.5 5.8M15 5.6a3.2 3.2 0 0 1 0 5.8M16.8 13.6c2.1.7 3.4 2.4 3.7 5.4"/>'),
+  location:shape('<path d="M12 21c4-4.7 6.2-8 6.2-11a6.2 6.2 0 0 0-12.4 0c0 3 2.2 6.3 6.2 11z"/><circle cx="12" cy="10" r="2.3"/>')
+};
+const shortNames={text:['Text','텍스트'],voice:['Voice','음성'],video:['Video','영상'],group:['Group','그룹'],location:['Place','장소']};
+const voiceBars='<span class="voice-bars" aria-hidden="true">'+[5,9,14,8,18,12,20,10,16,7,13,18,9,14,6,10].map(h=>`<i style="height:${h/20*100}%"></i>`).join('')+'</span>';
+const meetingPlace=t=>`<span class="place-card"><svg viewBox="0 0 200 96" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M-5 70 205 34M42-5 66 101M128-5 150 101M-5 22 205 4"/><path class="place-pin" d="M106 62c9-11 14-18 14-25a14 14 0 0 0-28 0c0 7 5 14 14 25z"/></svg><b>${t('Library entrance','도서관 입구')}</b></span>`;
+
+// The same handset as in the introduction, now unlocked and facing the visitor.
+function handset(t,screen,extra='') {
+  return `<div class="smartphone" ${extra}><i class="phone-island" aria-hidden="true"></i>
+    <div class="phone-status" aria-hidden="true"><span>15:00</span><svg viewBox="0 0 34 16"><rect x="1" y="2" width="27" height="12" rx="3.5"/><rect class="full" x="3.5" y="4.5" width="22" height="7" rx="1.5"/><path d="M31 6v4"/></svg></div>
+    <div class="phone-screen">${screen}</div></div>`;
+}
+
 function modern(s,l) {
   const {t,b} = l;
   const methods = ['text','voice','video','group','location'];
-  return `<div class="modern-interface">${s.choice?'':say(t('Choose how to reach Minji. Any of these works.','민지에게 연락할 방법을 하나 고르세요. 무엇이든 괜찮아요.'))}
-    <div class="row methods">${methods.map(method => button('method',t(...methodNames[method]), s.choice === method ? 'selected' : 'choice',method,`aria-pressed="${s.choice === method}"`)).join('')}</div>
-    ${!s.choice ? '' : s.choice === 'video' ? `${say(t('Press the button to start a pretend video call.','버튼을 누르면 가상의 영상 통화가 시작됩니다.'))}${b('transmit','Start video call','영상 통화 시작','primary','video')}` :
-      s.choice === 'voice' ? `${say(t('Listen to the voice note first, or send it straight away.','음성 메시지를 먼저 들어 보거나 바로 보내세요.'))}<div class="row">${b('voice','Preview voice note','음성 메시지 미리 보기','quiet')}${b('transmit','Send voice note','음성 메시지 보내기','primary','voice')}</div>${s.voice ? `<p class="hint" role="status">“${s.draft.trim()?escape(s.draft.trim()):t(...talk)}”</p>` : ''}` :
-      s.choice === 'location' ? `${say(t('Share a place to meet: the library entrance.','만날 장소를 보내세요: 도서관 입구'))}${b('transmit','Share meeting invitation','장소가 담긴 초대 보내기','primary','location')}` :
-      `${s.choice === 'group' ? `<p class="hint">${t('Minji and friends','민지와 친구들')}</p>` : ''}${draft(s,l)}${s.choice==='group'?b('transmit','Send to the group','그룹에 보내기','primary','group',s.draft.trim()?'':'disabled'):b('transmit','Send message','메시지 보내기','primary',s.choice,s.draft.trim()?'':'disabled')}`}
-  </div>`;
+  const name=recipientName(t);
+  const pick=method=>button('method',methodIcons[method]+`<span>${s.choice?t(...shortNames[method]):t(...methodNames[method])}</span>`, s.choice===method?'selected':'choice',method,`aria-label="${t(...methodNames[method])}" aria-pressed="${s.choice===method}"`);
+  const list=`<div class="methods">${methods.map(pick).join('')}</div>`;
+  if (!s.choice) return `<div class="modern-interface">${say(t('Choose how to reach Minji on the phone. Any of these works.','민지에게 연락할 방법을 휴대전화에서 고르세요. 무엇이든 괜찮아요.'))}
+    ${handset(t,`<p class="phone-contact">${name}</p>${list}`,s.justDone==='authenticate'?'data-arrives':'')}</div>`;
+  const written=s.draft.trim();
+  const compose=`<div class="phone-compose">${draft(s,l)}${s.choice==='group'?b('transmit','Send to the group','그룹에 보내기','primary','group',written?'':'disabled'):b('transmit','Send message','메시지 보내기','primary','text',written?'':'disabled')}</div>`;
+  const write=written?t('Your message is on the phone. Change it if you like, then send it.','메시지가 휴대전화에 있어요. 원하면 고친 다음 보내세요.'):t('Type your message on the phone, then send it.','휴대전화에 메시지를 입력한 다음 보내세요.');
+  const [instruction,title,body]={
+    text:[write,name,compose],
+    group:[write,t('Minji and friends','민지와 친구들'),compose],
+    voice:[t('Listen to the voice note first, or send it straight away.','음성 메시지를 먼저 들어 보거나 바로 보내세요.'),name,
+      `<div class="phone-compose"><div class="phone-voice">${voiceBars}${s.voice?`<p role="status">“${written?escape(written):t(...talk)}”</p>`:''}</div>${b('voice','Preview voice note','음성 메시지 미리 보기','quiet')}${b('transmit','Send voice note','음성 메시지 보내기','primary','voice')}</div>`],
+    video:[t('Press the button to start a pretend video call.','버튼을 누르면 가상의 영상 통화가 시작됩니다.'),name,
+      `<div class="phone-compose">${b('transmit','Start video call','영상 통화 시작','primary','video')}</div>`],
+    location:[t('Share a place to meet: the library entrance.','만날 장소를 보내세요: 도서관 입구'),name,
+      `<div class="phone-compose">${meetingPlace(t)}${b('transmit','Share meeting invitation','장소가 담긴 초대 보내기','primary','location')}</div>`]
+  }[s.choice];
+  return `<div class="modern-interface">${say(instruction)}${handset(t,`<p class="phone-title">${title}</p>${list}${body}`)}</div>`;
+}
+
+// While it travels and once it has arrived, the phone keeps showing what was sent.
+export function smartphoneArtifact(s,t) {
+  if (!s.busy && !s.delivery) return '';
+  const sent={voice:`<span class="phone-voice">${voiceBars}</span>`,video:`<span>${t('Video call','영상 통화')}</span>`,location:meetingPlace(t)}[s.method] ?? `<span>${escape(s.sent)}</span>`;
+  const state=!s.delivery?t('Sending…','보내는 중…'):t(...(modernSignals[s.method]||modernSignals.text));
+  return handset(t,`<p class="phone-title">${s.method==='group'?t('Minji and friends','민지와 친구들'):recipientName(t)}</p><div class="phone-sent">${sent}<small>${state}</small></div>`);
 }
 
 function spatial(s,l) {
@@ -140,6 +179,7 @@ function intention(s,{t,b}) {
   return `<div class="tacit-interface">
     ${say(t('Choose what you want to say to Minji and how it should sound.','민지에게 하고 싶은 말과 말투를 고르세요.'))}
     ${intentFields.filter(([field])=>field!=='person').map(([field,label,choices])=>`<fieldset class="intent-choice" data-intent="${field}"><legend>${t(...label)}</legend><div class="row">${choices.map((choice,i)=>b('intent',...choice,s[field]===String(i)?'selected':'choice',`${field}:${i}`,`aria-pressed="${s[field]===String(i)}"`)).join('')}</div></fieldset>`).join('')}
+    ${ready?'':`<p class="hint intent-next">${t('Choose one from each line.','줄마다 하나씩 고르세요.')}</p>`}
     ${b('intent-preview','See the message','메시지 보기','primary','',ready?'':'disabled')}
     <p class="hint">${t('This imagined device sends only what you choose. It does not read thoughts.','이 상상의 기기는 직접 고른 내용만 보냅니다. 생각을 읽지 않습니다.')}</p>
   </div>`;

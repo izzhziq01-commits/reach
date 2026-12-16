@@ -37,12 +37,12 @@ export function stepBack(year,chapter) {
 
 // The era starts over; the visitor's words are kept so nothing has to be typed twice.
 export function restartChapter(fresh,chapter) {
-  return Object.assign(fresh,{ visited:true, draft:chapter.draft, longMessage:chapter.longMessage });
+  return Object.assign(fresh,{ visited:true, draft:chapter.draft, sample:chapter.sample, longMessage:chapter.longMessage });
 }
 
 const missed = {
-  pen:['Almost. Drop the pen on the ink pot, inside the circle.','거의 됐어요. 펜을 잉크병의 원 안에 놓으세요.'],
-  fold:['Keep going. Drag the page further left, onto the circle.','조금 더요. 편지지를 왼쪽 원까지 끄세요.'],
+  pen:['Almost. Bring the tip of the pen to the ink pot, inside the circle.','거의 됐어요. 펜촉을 잉크병의 원 안에 놓으세요.'],
+  fold:['Keep going. Drag the right half further left, onto the circle.','조금 더요. 오른쪽 절반을 왼쪽 원까지 끄세요.'],
   post:['Almost. Drop the envelope on the slot of the post box.','거의 됐어요. 봉투를 우체통 투입구에 놓으세요.'],
   binding:['Drag the wire closer to the circle on the telegraph.','전선을 전신기의 원에 더 가까이 끌어 놓으세요.'],
   line:['Drag the cable closer to the circled socket.','전화선을 원이 표시된 소켓에 더 가까이 끌어 놓으세요.'],

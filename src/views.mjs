@@ -1,5 +1,5 @@
 import { eras, facts } from './archive.mjs';
-import { button, escape, useDevice, phoneArtifact } from './devices.mjs';
+import { button, escape, useDevice, phoneArtifact, smartphoneArtifact } from './devices.mjs';
 import { progress } from './session.mjs';
 import { rotaryArtifact, telegraphArtifact } from './hardware-view.mjs';
 import { deliveryPanel, timeComparison } from './delivery-view.mjs';
@@ -7,6 +7,7 @@ import { currentSetup } from './physical-scenes.mjs';
 import { physicalView, stepTools } from './physical-view.mjs';
 import { postalRoute } from './journey.mjs';
 import { galleryView } from './gallery.mjs';
+import { galleryAbout } from './gallery-data.mjs';
 import { morseWord } from './early-devices.mjs';
 import { signalLine } from './signal-line.mjs';
 
@@ -122,7 +123,7 @@ function chapter(s,t,tr) {
       </div>` : ''}
       ` : `
       <figure class="artifact ${phone?'phone-art':''}">
-        ${phone?phoneArtifact(state,t,opened):era.year===1870?telegraphArtifact(t,!state.delivery && state.morse.length<4, state.marks.length + state.morse.join('').length, morseWord[state.morse.length]?.[state.marks.length]):era.year===1985?rotaryArtifact(state,t):era.year===2040?media('products/glasses-reading-room-occupied',t('Visitors reading and browsing in a sunlit library','햇빛이 드는 도서관에서 책을 읽고 고르는 사람들'),true):media(era.year===2100?'products/cuff.webp':era.year===2026?'products/phone-charging.webp':era.image,t(...era.device),true)}
+        ${phone?phoneArtifact(state,t,opened):era.year===2026?smartphoneArtifact(state,t):era.year===1870?telegraphArtifact(t,!state.delivery && state.morse.length<4, state.marks.length + state.morse.join('').length, morseWord[state.morse.length]?.[state.marks.length]):era.year===1985?rotaryArtifact(state,t):era.year===2040?media('products/glasses-reading-room-occupied',t('Visitors reading and browsing in a sunlit library','햇빛이 드는 도서관에서 책을 읽고 고르는 사람들'),true):media(era.year===2100?'products/cuff.webp':era.image,t(...era.device),true)}${era.year===2100?'<canvas class="intention-wave" data-intention-wave width="1018" height="920" aria-hidden="true"></canvas>':''}
 
         ${era.year===1995 && state.completed?`<button class="pager-received" type="button" data-action="page-inspect" aria-label="${t('Inspect the callback number','회신 번호 살펴보기')}">${escape(state.digits)}</button>`:''}
         ${spatial?`<figcaption>${t('Simulated wearer view','착용자 시점 시뮬레이션')}</figcaption>`:''}
@@ -224,6 +225,8 @@ function sources(t,tr) {
   <div class="reference-links license-links"><a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a><a href="https://creativecommons.org/licenses/by-sa/2.0/fr/" target="_blank" rel="noreferrer">CC BY-SA 2.0 FR</a><a href="https://creativecommons.org/licenses/by-sa/2.0/" target="_blank" rel="noreferrer">CC BY-SA 2.0</a><a href="https://creativecommons.org/licenses/by-nc-sa/3.0/" target="_blank" rel="noreferrer">CC BY-NC-SA 3.0</a></div>
   <p>${t('The Nokia parts photograph is by screw badluck, retouched by Ubcule (CC BY-SA 2.0). The Nokia exterior is a public-domain photo by Discostu. iPhone photographs are by iFixit contributors (CC BY-NC-SA 3.0). ProhibitOnions released the Model 500 specimen photograph into the public domain. Exhibit product illustrations are generated. Feedback sounds are synthesized.','노키아 분해 사진은 screw badluck이 촬영하고 Ubcule이 보정했습니다(CC BY-SA 2.0). 노키아 외관은 Discostu가 퍼블릭 도메인으로 공개한 사진입니다. 아이폰 사진은 iFixit 기여자의 작업입니다(CC BY-NC-SA 3.0). ProhibitOnions는 모델 500 사진을 퍼블릭 도메인으로 공개했습니다. 전시 제품 이미지는 생성형 도구로 제작했으며, 효과음은 합성했습니다.')}</p>
   <p>${t('Photographs in “In everyday life.” are credited under each image. The full source and licence record for every image is in ','“일상 속의 소통”의 사진은 각 이미지 아래에 출처를 표시했습니다. 모든 이미지의 출처와 라이선스 기록은 다음 파일에 있습니다: ')}<a href="./media/gallery/CREDITS.md" target="_blank" rel="noreferrer">CREDITS.md</a>.</p>
+  <h2>${t('About the photographs','사진 선정에 대하여')}</h2>
+  <ul class="selection-notes">${Object.entries(galleryAbout).map(([year,note])=>`<li><strong>${year}</strong> ${t(...note)}</li>`).join('')}</ul>
   ${button('source-back',tr('back'),'secondary')}</main>`;
 }
 
