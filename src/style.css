@@ -239,7 +239,8 @@ summary{color:inherit}
 .dispatch-list li>small{color:var(--muted)}
 .sources ul{padding-left:20px}
 .sources li{padding-block:.14em}
-.sources .reference-links+p{max-width:800px;margin:17px 0}
+.sources p+h2{margin-top:1.75rem}
+.sources>p{max-width:75ch}
 dialog{max-width:460px;background:var(--paper);color:var(--ink);border:1px solid var(--ink);padding:24px;box-shadow:8px 8px var(--accent)}
 dialog::backdrop{background:#201922ac}
 dialog p{margin:8px 0 16px}

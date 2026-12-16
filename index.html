@@ -1,24 +1,59 @@
 <!doctype html>
 <html lang="en">
+<!--
+  REACH. / 250 Years of Human Communication
+  Credits for photographs, generated images, fonts, sound and code: CREDITS.md, and “About REACH.” in the site menu.
+
+  Photographs adapted for the devices
+    Telegraph key        Benjamin Healley / Museums Victoria      CC BY 4.0      collections.museumsvictoria.com.au/items/396963
+    Rotary telephone     Infrogmation of New Orleans              CC BY-SA 3.0   Commons: BellWesternElectricRotaryPhoneA.jpg, ...PhoneC.jpg
+    Nokia 3310           Multicherry                              CC BY-SA 4.0   Commons: Nokia_3310_grey_front, _back, _inside
+    Battery and SIM      screw badluck, retouched by Ubcule       CC BY-SA 2.0   Commons: Nokia_3310_disassembled_(filtered)_(no_border).jpg
+  Gallery photographs    credited one by one under each picture and in media/gallery/CREDITS.md
+  Generated images       OpenAI image tool, original prompts; product models rendered in Blender for this project
+  Fonts                  Barlow Condensed (The Barlow Project Authors), Noto Sans KR (Adobe, Google); SIL Open Font License 1.1
+  Sound and music        composed for REACH. and synthesized in the browser; no recordings or samples
+-->
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5eddc">
   <meta name="description" content="An interactive journey through 250 years of communication technology, exploring how humans have developed different ways to reach each other across distance.">
   <title>REACH. — 250 Years of Human Communication</title>
+  <link rel="canonical" href="https://izzhziq01-commits.github.io/reach/">
+  <link rel="license" href="./CREDITS.md">
   <link rel="icon" type="image/png" sizes="64x64" href="./media/reach-icon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./media/reach-icon-180.png">
   <meta property="og:type" content="website">
+  <meta property="og:url" content="https://izzhziq01-commits.github.io/reach/">
   <meta property="og:site_name" content="REACH.">
   <meta property="og:title" content="REACH. — 250 Years of Human Communication">
   <meta property="og:description" content="An interactive journey through 250 years of communication technology, exploring how humans have developed different ways to reach each other across distance.">
   <meta property="og:locale" content="en_US">
   <meta property="og:locale:alternate" content="ko_KR">
-  <meta property="og:image" content="./media/cover-1850-2100.jpg">
-  <meta property="og:image:alt" content="A postal envelope and a telephone handset joined visually by an orange cord">
+  <meta property="og:image" content="https://izzhziq01-commits.github.io/reach/media/social-preview.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The REACH. title beside a postal envelope, a telephone handset and a long orange cord">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="REACH. — 250 Years of Human Communication">
   <meta name="twitter:description" content="An interactive journey through 250 years of communication technology, exploring how humans have developed different ways to reach each other across distance.">
-  <meta name="twitter:image" content="./media/cover-1850-2100.jpg">
+  <meta name="twitter:image" content="https://izzhziq01-commits.github.io/reach/media/social-preview.jpg">
+  <meta name="twitter:image:alt" content="The REACH. title beside a postal envelope, a telephone handset and a long orange cord">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "REACH.",
+    "alternateName": "REACH. — 250 Years of Human Communication",
+    "url": "https://izzhziq01-commits.github.io/reach/",
+    "image": "https://izzhziq01-commits.github.io/reach/media/social-preview.jpg",
+    "description": "An interactive journey through 250 years of communication technology, exploring how humans have developed different ways to reach each other across distance.",
+    "inLanguage": ["en", "ko"],
+    "isAccessibleForFree": true
+  }
+  </script>
   <!-- The earlier sheets sit in one cascade layer; staging.css, unlayered, has the last word. -->
   <style>@import url("./src/style.css") layer(base);@import url("./src/physical.css") layer(base);@import url("./src/refinement.css") layer(base);@import url("./src/exhibition.css") layer(base);@import url("./src/guidance.css") layer(base);</style>
   <link rel="stylesheet" href="./src/staging.css">
@@ -28,6 +63,14 @@
 <body>
   <a class="skip" href="#main">Skip to exhibition</a>
   <div id="app"><p class="brand-loading" role="status">REACH<span>.</span></p></div>
+  <noscript>
+    <main>
+      <h1>REACH. — 250 Years of Human Communication</h1>
+      <p>Carry one message through eight eras: a handwritten letter in 1850, the telegraph in 1870, a rotary telephone in 1985, SMS in 2000, instant messaging in 2005, the smartphone in 2026, and the imagined devices of 2040 and 2100.</p>
+      <p lang="ko">하나의 메시지를 들고 여덟 개의 시대를 지나며, 1850년의 손편지부터 2100년의 상상 속 기기까지 직접 체험하는 인터랙티브 전시입니다.</p>
+      <p>This interactive exhibition needs JavaScript. Please turn it on and reload the page.</p>
+    </main>
+  </noscript>
   <script type="module" src="./src/app.mjs"></script>
 </body>
 </html>

@@ -8,6 +8,7 @@ import { physicalView, stepTools } from './physical-view.mjs';
 import { postalRoute } from './journey.mjs';
 import { galleryView } from './gallery.mjs';
 import { galleryAbout } from './gallery-data.mjs';
+import { adaptedPhotographs, fonts, research } from './credits.mjs';
 import { morseWord } from './early-devices.mjs';
 import { signalLine } from './signal-line.mjs';
 
@@ -218,15 +219,30 @@ function ending(s,t,tr) {
   </main>`;
 }
 
+const link = (url,text) => `<a href="${url}" target="_blank" rel="noreferrer">${text}</a>`;
 function sources(t,tr) {
   return `<main id="main" tabindex="-1" class="page shell sources"><h1>${tr('about')}</h1>
   <p class="lede">${tr('description')}</p>
-  <ul>${Object.values(facts).map(([label,url])=>`<li><a href="${url}" target="_blank" rel="noreferrer">${label} ${angle}</a></li>`).join('')}</ul>
-  <div class="reference-links license-links"><a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a><a href="https://creativecommons.org/licenses/by-sa/2.0/fr/" target="_blank" rel="noreferrer">CC BY-SA 2.0 FR</a><a href="https://creativecommons.org/licenses/by-sa/2.0/" target="_blank" rel="noreferrer">CC BY-SA 2.0</a><a href="https://creativecommons.org/licenses/by-nc-sa/3.0/" target="_blank" rel="noreferrer">CC BY-NC-SA 3.0</a></div>
-  <p>${t('The Nokia parts photograph is by screw badluck, retouched by Ubcule (CC BY-SA 2.0). The Nokia exterior is a public-domain photo by Discostu. iPhone photographs are by iFixit contributors (CC BY-NC-SA 3.0). ProhibitOnions released the Model 500 specimen photograph into the public domain. Exhibit product illustrations are generated. Feedback sounds are synthesized.','노키아 분해 사진은 screw badluck이 촬영하고 Ubcule이 보정했습니다(CC BY-SA 2.0). 노키아 외관은 Discostu가 퍼블릭 도메인으로 공개한 사진입니다. 아이폰 사진은 iFixit 기여자의 작업입니다(CC BY-NC-SA 3.0). ProhibitOnions는 모델 500 사진을 퍼블릭 도메인으로 공개했습니다. 전시 제품 이미지는 생성형 도구로 제작했으며, 효과음은 합성했습니다.')}</p>
-  <p>${t('Photographs in “In everyday life.” are credited under each image. The full source and licence record for every image is in ','“일상 속의 소통”의 사진은 각 이미지 아래에 출처를 표시했습니다. 모든 이미지의 출처와 라이선스 기록은 다음 파일에 있습니다: ')}<a href="./media/gallery/CREDITS.md" target="_blank" rel="noreferrer">CREDITS.md</a>.</p>
+  <p>${t('Everything shown or played here is listed on this page. The complete record, with the source and licence of every photograph, is in ','이 전시에 쓰인 모든 이미지, 글꼴, 소리의 출처를 이 페이지에 정리했습니다. 사진마다의 출처와 라이선스를 담은 전체 기록은 다음 파일에 있습니다: ')}${link('./CREDITS.md','CREDITS.md')}.</p>
+  <h2>${t('Photographs adapted for the devices','기기에 사용한 사진')}</h2>
+  <ul>${adaptedPhotographs.map(([what,who,licence,terms,source,change])=>`<li>${link(source,t(...what))}. ${who}, ${link(terms,licence)}. ${t(...change)}</li>`).join('')}</ul>
+  <p>${t('The adapted cut-outs are shared under the same licences as their photographs.','사진을 가공한 이미지는 원본과 같은 라이선스로 공유합니다.')}</p>
+  <h2>${t('Photographs in “In everyday life.”','“일상 속의 소통”의 사진')}</h2>
+  <p>${t('Photographer, licence and source appear under each picture. The files were only resized.','촬영자, 라이선스, 출처를 각 사진 아래에 표시했습니다. 파일은 크기만 조정했습니다.')}</p>
+  <h2>${t('Images made for this exhibition','이 전시를 위해 제작한 이미지')}</h2>
+  <p>${t('The opening picture, the scenes for 1850, 1870, 1985, 2000 and 2005, and the people and rooms of 2040 were generated with the OpenAI image tool from original prompts. They are illustrations, and the people in them are not real. The pen, ink pot, plugs, desktop computer, smartphone, glasses and ear piece were modelled and rendered for REACH. in Blender.','첫 화면의 이미지, 1850·1870·1985·2000·2005년의 장면, 2040년의 인물과 공간은 직접 작성한 프롬프트로 OpenAI 이미지 도구를 사용해 생성했습니다. 실제 사진이 아니며 인물도 실존하지 않습니다. 펜, 잉크병, 플러그, 데스크톱 컴퓨터, 스마트폰, 안경, 귀걸이형 기기는 Blender로 직접 모델링하고 렌더링했습니다.')}</p>
+  <h2>${t('Type','글꼴')}</h2>
+  <ul>${fonts.map(([name,who,terms,source])=>`<li>${link(source,name)}. ${who}, ${link(terms,'SIL Open Font License 1.1')}</li>`).join('')}</ul>
+  <h2>${t('Sound and music','소리와 음악')}</h2>
+  <p>${t('The melody was composed for REACH. Music and effects are synthesized in the browser. No recordings, samples or third-party music are used.','선율은 REACH.를 위해 새로 만들었습니다. 음악과 효과음은 브라우저에서 합성하며 녹음, 샘플, 외부 음악은 사용하지 않았습니다.')}</p>
+  <h2>${t('Code','코드')}</h2>
+  <p>${t('Written in HTML, CSS and JavaScript with the help of AI coding tools. The published site contains no third-party libraries and sends nothing to other servers.','AI 코딩 도구의 도움을 받아 HTML, CSS, JavaScript로 작성했습니다. 공개된 사이트에는 외부 라이브러리가 없으며 다른 서버로 아무것도 보내지 않습니다.')}</p>
+  <h2>${t('Names and trademarks','명칭과 상표')}</h2>
+  <p>${t('Product names and logos, such as Nokia and Orange, belong to their owners. They appear only to identify historical devices. REACH. is a student project and is not affiliated with or endorsed by them.','노키아, 오렌지 등의 제품명과 로고는 각 소유자의 것이며 역사적 기기를 식별하기 위해서만 사용했습니다. REACH.는 학생 프로젝트로 해당 기업과 제휴하거나 보증을 받지 않았습니다.')}</p>
   <h2>${t('About the photographs','사진 선정에 대하여')}</h2>
   <ul class="selection-notes">${Object.entries(galleryAbout).map(([year,note])=>`<li><strong>${year}</strong> ${t(...note)}</li>`).join('')}</ul>
+  <h2>${t('Historical and technical references','역사·기술 참고 자료')}</h2>
+  <ul>${research.map(id=>{ const [label,url]=facts[id]; return `<li>${link(url,label)}</li>`; }).join('')}</ul>
   ${button('source-back',tr('back'),'secondary')}</main>`;
 }
 

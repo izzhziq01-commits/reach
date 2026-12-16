@@ -52,13 +52,16 @@ EXHIBITION_CHROME='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 
 Production is served from `dist/` at [127.0.0.1:4173](http://127.0.0.1:4173/). All exhibition assets are local. Only language and sound preferences persist across reloads. Names, inputs and progress are held in memory and cleared by Reset or reload.
 
-For an existing hosted build, set `REACH_PUBLIC_URL` to the site’s full public URL, including its path, when running `npm run build`. This embeds the site URL and absolute social preview image URLs in the production HTML.
+The canonical, social and structured addresses in `index.html` name the GitHub Pages site. To publish elsewhere, set `REACH_PUBLIC_URL` to the full public URL, including its path, when running `npm run build`.
+
+The build copies `thumbnail.jpg`, `thumbnail.mp4` and `CREDITS.md` beside `index.html`.
 
 - [Production handoff](PROJECT_HANDOFF.md)
 - [Web Rewind study](REFERENCE_ANALYSIS.md)
 - [Design system](DESIGN_SYSTEM.md)
 - [Historical research](HISTORICAL_RESEARCH.md)
 - [Speculative design](SPECULATIVE_DESIGN.md)
+- [Copyright and credits](CREDITS.md)
 - [Asset manifest](ASSET_MANIFEST.md)
 - [Current production QA and evidence](PRODUCTION_QA.md)
 - [Earlier 12-era physical interaction QA](PHYSICAL_QA.md)

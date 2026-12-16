@@ -7,13 +7,13 @@ const production = process.argv.includes('--production');
 const portIndex = process.argv.indexOf('--port');
 const port = portIndex > -1 ? Number(process.argv[portIndex + 1]) : production ? 4173 : 5173;
 const root = resolve(production ? 'dist' : '.');
-const types = { '.html': 'text/html', '.mjs': 'text/javascript', '.js': 'text/javascript', '.css': 'text/css', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.png': 'image/png', '.woff2': 'font/woff2' };
+const types = { '.html': 'text/html', '.mjs': 'text/javascript', '.js': 'text/javascript', '.css': 'text/css', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.png': 'image/png', '.woff2': 'font/woff2', '.mp4': 'video/mp4', '.md': 'text/markdown; charset=utf-8', '.txt': 'text/plain; charset=utf-8' };
 createServer(async (request, response) => {
   try {
     const url = new URL(request.url, 'http://localhost');
     const pathname = decodeURIComponent(url.pathname);
     const route = pathname === '/' ? '/index.html' : pathname;
-    const base = !production && route.startsWith('/media/') ? resolve(root, 'public') : root;
+    const base = !production && (route.startsWith('/media/') || route.startsWith('/thumbnail.')) ? resolve(root, 'public') : root;
     const file = resolve(base, '.' + route);
     const type = types[extname(file)];
     if (!file.startsWith(base + sep) || !type || !(await stat(file)).isFile()) {
