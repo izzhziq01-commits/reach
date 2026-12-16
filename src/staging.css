@@ -551,3 +551,10 @@ html[lang=ko] .delivery-duration{line-height:1}
 @media(min-width:900px){
   .chapter[data-year="1985"] .delivery-duration{font-size:clamp(4.2rem,9vw,9.4rem)}
 }
+@media(max-width:899px){
+  .gallery-head{grid-template-columns:minmax(0,1fr)}
+  .gallery-head>*{grid-column:1}
+  .gallery-item figcaption{max-width:calc(100vw - 2*var(--edge))}
+  .gallery-item figcaption>*{max-width:100%}
+  .gallery-head .gallery-controls{grid-row:auto;justify-self:stretch;justify-content:flex-start}
+}

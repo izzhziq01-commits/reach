@@ -112,6 +112,9 @@ try {
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,width+' overflow');
     }
     for (const item of await targets(page)) assert.ok(item.height>=44,item.text);
+    const note=await page.locator('.gallery-note').boundingBox();
+    assert.ok(note.width>width*.75,'the gallery introduction has the full width: '+Math.round(note.width));
+    await page.locator('.gallery').scrollIntoViewIfNeeded(); await shot(`m${width}-gallery`);
     await jump(2100); await assist('case-tacit'); await assist('position-tacit'); await press('calibrate-tacit',850);
     await click('intent','act:0'); await click('intent','tone:1'); await shot(`m${width}-2100`);
     await page.close();
