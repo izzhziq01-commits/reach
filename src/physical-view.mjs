@@ -1,5 +1,6 @@
 import { postalRoute } from './journey.mjs';
 import { currentSetup, desktopHardware, setups } from './physical-scenes.mjs';
+import { canStepBack } from './recovery.mjs';
 import { cablePath } from './manipulation.mjs';
 
 const placement = ([x,y],w) => `--move-x:${x/10}%;--move-y:${y/5.2}%;${w?'--size:'+w+'%;':''}`;
@@ -8,7 +9,6 @@ const image = (file,extra='') => `<img src="./media/${file}" alt="" ${extra} dra
 const isolated = (name,extra='') => image('objects/'+name+'.webp',extra);
 const product = name => image('products/'+name+'.webp');
 const productSize = { magsafe:29.5, 'undock-ar':36, 'view-ar':21, 'case-tacit':21, 'position-tacit':21 };
-const surface = {2026:'phone',2040:'glasses',2100:'cuff'};
 // Offsets and width ratios come from the registered product and accessory renders.
 function accessory(name, [x,y], width, dx,dy,ratio) {
   return still('product-accessory '+name,[x+width*10*dx,y+width*10*dy],product(name),width*ratio);
@@ -23,7 +23,7 @@ const wire = (step,to,live=false) => step?.cable ? `<svg class="work-wire ${step
 const wireSocket = (type,x,y,label,linked=false) => `<i class="bench-socket ${type}" style="${placement([x,y])}" aria-hidden="true"><b></b><em>${label}</em>${linked?'<span class="link-lamp"></span>':''}</i>`;
 
 const sizes = {
-  pen:17,fold:27,letter:19,address:27,'turn-envelope':34,seal:6,stamp:7,post:25,binding:8,receiver:12,exchange:11,line:10,handset:24,'pager-call':32,inspect:14,'rear-cover':14,'remove-battery':11,sim:7,battery:11,'close-cover':14,power:7,iec:9.4,ethernet:9.2,'desktop-power':10,ejector:16,'nano-sim':5,tray:14,wake:7,unlock:22,authenticate:10,'calibrate-ar':15,'relay-on':9,'align-relay':31,'relay-lock':15,'calibrate-tacit':15
+  pen:17,fold:27,letter:19,'turn-envelope':34,seal:6,stamp:7,post:25,binding:8,receiver:12,exchange:11,line:10,handset:24,'pager-call':32,inspect:14,'rear-cover':14,'remove-battery':11,sim:7,battery:11,'close-cover':14,power:7,iec:9.4,ethernet:9.2,'desktop-power':10,ejector:16,'nano-sim':5,tray:14,wake:7,unlock:22,authenticate:10,'calibrate-ar':15,'relay-on':9,'align-relay':31,'relay-lock':15,'calibrate-tacit':15
 };
 const postalAddress=t=>`<span class="postal-address"><b class="person-name">${t('Minji','민지')}</b>${postalRoute.address.map(line=>`<span>${line}</span>`).join('')}</span>`;
 const postage='<span class="postal-stamp packet-paid" aria-hidden="true"><small>LIVERPOOL</small><b>PAID</b><small>1 SHILLING</small></span>';
@@ -45,7 +45,6 @@ function object(id,t,chapter) {
     case 'case-tacit': case 'position-tacit': return product('cuff');
     case 'fold': return `<span class="page-stock"><span class="person-name">${t('Dear Minji,','민지에게,')}</span><small data-letter-ink>${chapter.draft.replaceAll('&','&amp;').replaceAll('<','&lt;')}</small><i></i></span>`;
     case 'turn-envelope': return '<span class="envelope-shell envelope-back sealed" aria-hidden="true"></span>';
-    case 'address': return '<span class="writing-target" aria-hidden="true"></span>';
     case 'post': return `<span class="envelope-shell envelope-front">${postalAddress(t)}${postage}</span>`;
     case 'stamp': return postage;
     case 'sim': return isolated('sim');
@@ -118,29 +117,59 @@ function workspace(year,chapter,id,t) {
     (id==='calibrate-tacit'?still('cuff-seated',[677,246],product('cuff'),productSize['position-tacit']):'');
 }
 
+// A hand performs the gesture the step needs: it drags along the route, clicks once, or presses and stays down.
+const hand='<svg viewBox="0 0 24 26" aria-hidden="true"><path d="M8.6 13V4.2a1.7 1.7 0 0 1 3.4 0v6.2-.9a1.6 1.6 0 0 1 3.2 0v1.3-.4a1.5 1.5 0 0 1 3 0v1.2a1.4 1.4 0 0 1 2.8 0V17a7 7 0 0 1-7 7h-1.3a7 7 0 0 1-5.4-2.5L3.2 16a1.7 1.7 0 0 1 2.5-2.3L8.6 16z"/></svg>';
+function gestureCue(step,t) {
+  const [word,style]=step.hold?[t('Press and hold','길게 누르기'),'hold']:step.to?[t('Drag','끌기'),'drag']:[t('Click','누르기'),'press'];
+  const at=`--x:${step.from[0]/10}%;--y:${step.from[1]/5.2}%`;
+  const travel=step.to?`;--tx:${step.to[0]/10}%;--ty:${step.to[1]/5.2}%`:'';
+  let route='';
+  if (step.to) {
+    // A part that slides off in place needs its arrow on top of it, starting clear of the hand.
+    const [ax,ay]=step.slide?[step.from[0],step.from[1]-75]:step.from,[bx,by]=step.slide?[step.to[0],step.to[1]-95]:step.to;
+    const length=Math.hypot(bx-ax,by-ay),ux=(bx-ax)/length,uy=(by-ay)/length;
+    const reach=step.slide?length:Math.max(length*.45,length-46);
+    const [tx,ty]=[ax+ux*reach,ay+uy*reach];
+    const head=[[tx,ty],[tx-ux*20-uy*10,ty-uy*20+ux*10],[tx-ux*20+uy*10,ty-uy*20-ux*10]].map(point=>point.map(Math.round).join(',')).join(' ');
+    route=`<svg class="cue-route ${step.slide?'cue-over':''}" viewBox="0 0 1000 520" preserveAspectRatio="none" aria-hidden="true"><path class="cue-edge" d="M${ax} ${ay}L${tx-ux*16} ${ty-uy*16}"/><path d="M${ax} ${ay}L${tx-ux*16} ${ty-uy*16}"/><polygon points="${head}"/></svg>`;
+  }
+  return `${route}<span class="cue-hand cue-${style} ${step.from[0]>780?'cue-left':step.from[0]>600?'cue-mid':''}" style="${at}${travel}" aria-hidden="true"><i></i>${hand}<b>${word}</b></span>`;
+}
+
+export const letterPrompt = {
+  title:['Write your message on the lined paper','줄이 있는 편지지에 메시지를 쓰세요'],
+  hint:['Click the paper and type, or use the sample message. Then you can fold the page.','편지지를 누르고 입력하거나 예시 메시지를 사용하세요. 그다음 접을 수 있습니다.']
+};
+
 export function physicalView(era,chapter,t) {
   const step=currentSetup(era.year,chapter);
   const id=step.id;
+  const steps=setups[era.year];
   const locked=step.requiresDraft && !chapter.draft.trim();
-  const grip = chapter.booting ? '' : `<button type="button" class="work-grip grip-${id}" data-grip="${id}" style="${placement(step.from,productSize[id] ?? sizes[id])}${step.to?`--dx:${(step.to[0]-step.from[0])/10}cqw;--dy:${(step.to[1]-step.from[1])/10}cqw;`:''}" aria-label="${t(...step.label)}" aria-describedby="work-instruction" ${locked?'disabled':''}>${object(id,t,chapter)}</button>`;
-  const marks = step.to ? `<i class="work-target ${step.slide?'slide-target':''}" data-drop ${locked?'hidden':''} style="${placement(step.to)}" aria-hidden="true">${step.slide?'↑':''}</i>` : '';
-  const waypoint = step.waypoint ? `<i class="work-guide" data-waypoint style="${placement(step.waypoint)}" aria-hidden="true"></i>` : '';
+  const ring=step.hold?'<svg class="hold-ring" viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="35"/><circle cx="40" cy="40" r="35" pathLength="1"/></svg>':'';
+  const grip = chapter.booting ? '' : `<button type="button" class="work-grip grip-${id}" data-grip="${id}" style="${placement(step.from,productSize[id] ?? sizes[id])}" aria-label="${t(...step.label)}" aria-describedby="work-instruction" ${locked?'disabled':''}>${object(id,t,chapter)}${ring}</button>`;
+  const marks = step.to && !step.slide ? `<i class="work-target ${step.to[1]<step.from[1]-60 && Math.abs(step.to[0]-step.from[0])<80?'label-above':''}" data-drop ${locked?'hidden':''} style="${placement(step.to)}" aria-hidden="true"><b>${step.axis==='y'?t('To here','여기까지'):t('Drop here','여기에 놓기')}</b></i>` : step.to ? `<i class="work-target slide-target" data-drop style="${placement(step.to)}" aria-hidden="true"></i>` : '';
+  const done=chapter.justDone && steps.find(item=>item.id===chapter.justDone)?.done;
   return `<figure class="workshop" data-setup="${id}">
     <figcaption class="work-caption">
-      ${era.year===2000?`<small class="prep-count" data-prep>${t('Preparation','준비')} ${String(chapter.physical+1).padStart(2,'0')} / ${String(setups[2000].length).padStart(2,'0')}</small>`:''}
-      <p id="work-instruction">${chapter.booting?(id==='calibrate-ar'?t('Entering spatial view…','착용자 시점으로 전환 중…'):t('Starting up…','시작하는 중…')):locked?t('Type your message on the letter below, then fold the page.','아래 편지지에 메시지를 쓰면 종이를 접을 수 있어요.'):t(...step.label)}</p>
+      <p id="work-instruction">${chapter.booting?(id==='calibrate-ar'?t('Looking through the glasses…','안경을 통해 보는 중…'):t('Starting up…','시작하는 중…')):locked?t(...letterPrompt.title):t(...step.label)}</p>
+      <p class="work-stage-hint">${chapter.booting?'':locked?t(...letterPrompt.hint):t(...step.hint)}</p>
       <p data-work-status role="status"></p>
-      ${!chapter.booting && (step.hint || step.hold)?`<p class="work-stage-hint">${step.hint?t(...step.hint):t('Keep pressing until the indicator completes.','표시가 끝날 때까지 계속 누르세요.')}</p>`:''}
-      <details class="work-assistance"><summary>${t('Controls','조작 도움말')}</summary>
-        <span>${t('Drag the part, or focus it and press Enter for an assisted gesture.','부품을 끌거나, 부품에 초점을 맞추고 Enter로 조작할 수 있습니다.')}</span>
-        ${step.waypoint?`<span>${t('Guide the part through the smaller ring first.','먼저 작은 안내 원을 지나가세요.')}</span>`:''}
-        <button class="link-button" type="button" data-action="artifact-reset">${t('Reset setup','준비 초기화')}</button>
-      </details>
+      <div class="step-foot"><p class="prep-count" data-prep>${done?`<span class="step-done">${t(...done)}.</span> `:''}<span>${t(`Step ${chapter.physical+1} of ${steps.length}`,`${steps.length}단계 중 ${chapter.physical+1}단계`)}</span></p>
+      ${chapter.booting?'':stepTools(era.year,chapter,t,{assist:!locked})}</div>
     </figcaption>
-    <div class="workbench" data-workbench data-step="${id}" data-gesture="${step.hold?'hold':step.to?'drag':'press'}" ${chapter.booting?'data-booting':''}>
-      ${surface[era.year]?`<img class="studio-surface" src="./media/products/${surface[era.year]}-surface.jpg" alt="" draggable="false">`:''}
+    <div class="workbench" data-workbench data-step="${id}" data-gesture="${step.hold?'hold':step.to?'drag':'press'}" ${chapter.booting?'data-booting':''} ${locked?'data-locked':''}>
       <div class="work-parts">${workspace(era.year,chapter,id,t)}</div>
-      ${wire(step,step.from,true)}${marks}${waypoint}${grip}
+      ${wire(step,step.from,true)}${marks}${grip}${chapter.booting?'':gestureCue(step,t)}
     </div>
   </figure>`;
+}
+
+// Recovery stays in view under every interaction: one step back, help with this step, or a fresh start.
+export function stepTools(year,chapter,t,{assist=false}={}) {
+  const tool=(action,label,extra='')=>`<button type="button" class="step-tool" data-action="${action}" ${extra}>${label}</button>`;
+  return `<div class="step-tools">
+    ${canStepBack(year,chapter)?tool('step-back',t('‹ Previous step','‹ 이전 단계'))+tool('restart-era',t('Restart this era','이 시대 다시 시작')):''}
+    ${assist?tool('assist-step',t('Do this step for me','이 단계 대신 해 주기'),'data-assist'):''}
+  </div>`;
 }

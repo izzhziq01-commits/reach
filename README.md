@@ -39,7 +39,7 @@ Open [development preview](http://127.0.0.1:5173/). The server reads current sou
 npm test
 npx playwright install chromium
 npm run test:browser -- --screenshots
-npm run test:viewer3d -- --screenshots
+node tests/introduction.browser.mjs
 npm run build
 npm run preview
 ```

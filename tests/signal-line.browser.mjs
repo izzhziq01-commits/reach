@@ -10,9 +10,8 @@ try{
   await page.evaluate(()=>localStorage.setItem('disconnected-language','en')); await page.reload();
   await page.locator('[data-action="start"]').click();
   await page.locator('[data-profile="sender"]').fill('Ren'); await page.locator('[data-profile="recipient"]').fill('Sol');
-  await page.locator('[data-onboarding] button[type="submit"]').click();
   assert.equal(await page.locator('.signal-line').count(),0,'no signal line before the journey starts');
-  await page.locator('[data-action="depart"]').click();
+  await page.locator('[data-onboarding] button[type="submit"]').click();
   await page.locator('main[data-year="1850"]').waitFor();
   const jumps=page.locator('.signal-line [data-action="jump"]');
   assert.equal(await jumps.count(),8);

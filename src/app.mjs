@@ -1,9 +1,9 @@
 import { eras, talk } from './archive.mjs';
 import { copy } from './locale.mjs';
 import { createSession, fictionalNumber, measureAction, tap, backspace } from './session.mjs';
-import { arm, silence, feedback, soundscape, pauseSound, transmissionSound, anatomySound, closingSound, physicalSound } from './audio.mjs';
+import { arm, silence, feedback, soundscape, pauseSound, transmissionSound, closingSound, physicalSound } from './audio.mjs';
 import { dialLimit } from './hardware-view.mjs';
-import { renderView, usesModel, viewerSupport, chapterCue } from './views.mjs';
+import { renderView, advanceCue } from './views.mjs';
 import { initGallery, captureGallery, restoreGallery } from './gallery.mjs';
 import { escape, intentFields } from './devices.mjs';
 import { dashThreshold, morseWord, pulseSymbol, pageNumber } from './early-devices.mjs';
@@ -11,7 +11,8 @@ import { callNames, day, eventNames, formatDuration, nextPostalStop, postalDay, 
 import { createTransmission, morsePulses, transmissionFor } from './transmission.mjs';
 import { currentSetup } from './physical-scenes.mjs';
 import { createManipulation } from './manipulation.mjs';
-import { paintNokia } from './anatomy.mjs';
+import { letterPrompt } from './physical-view.mjs';
+import { refusal, restartChapter, stepBack } from './recovery.mjs';
 import { paintTransmission } from './transmission-art.mjs';
 import { calendarAt, createTraveler } from './travel.mjs';
 import { configureMusic, musicScene, musicResolve, musicHidden } from './soundtrack.mjs';
@@ -24,13 +25,12 @@ let drag;
 let sourceView;
 let speech;
 let suppressDigitClick = false;
-let morsePress, holdPointer, anatomyPointer, anatomyFrame, dispatch;
+let morsePress, holdPointer, dispatch;
 let spaceDown = false;
 let enterTravel = false;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const preloaded = new Map();
 let lastTravelPair = '';
-let viewer, viewerRequest, viewerFocus = false;
 
 try {
   preferences.language = localStorage.getItem('disconnected-language') === 'ko' ? 'ko' : 'en';
@@ -52,22 +52,18 @@ const state = () => s.chapters[s.index];
 const current = () => eras[s.index];
 
 const manipulation = createManipulation(root,{
-  configured:()=>s.view==='chapter' && s.mode==='use' ? currentSetup(current().year,state()) : undefined,
+  configured:()=>s.view==='chapter' ? currentSetup(current().year,state()) : undefined,
   ready:()=>!traveler.active() && !traveler.held() && !dispatch && !state().busy && !state().booting,
   complete:completeSetup,
-  refuse(step) {
+  refuse(step,reason) {
     const live = root.querySelector('[data-work-status]');
     const bench=live?.closest('.workshop')?.querySelector('[data-workbench]');
     if (bench) {
-      const retries=Number(bench.dataset.attempts || 0)+1;
-      bench.dataset.attempts=retries;
-      bench.toggleAttribute('data-demonstrate',retries>=2);
+      bench.dataset.attempts=Number(bench.dataset.attempts || 0)+1;
+      bench.setAttribute('data-demonstrate','');
     }
-    if (live) live.textContent = step.hold
-      ? t('Hold a little longer until the indicator completes.','표시가 끝날 때까지 조금 더 길게 누르세요.')
-      : step.id==='view-ar'?t('Try again. Drop the bridge of the glasses on the ring between the wearer’s eyes.','다시 시도하세요. 안경의 코받침을 착용자의 두 눈 사이 원에 맞추세요.')
-        : step.to?t('Try again. Follow the marked destination.','다시 시도하세요. 표시된 위치에 맞춰 보세요.')
-        :t('Try again. Press the marked part.','다시 시도하세요. 표시된 부품을 누르세요.');
+    if (live) live.textContent=t(...refusal(step,reason));
+    feedback('nudge',preferences.sound);
   }
 });
 
@@ -91,17 +87,25 @@ function completeSetup(step) {
 
 function finishSetup(chapter,year,step) {
   chapter.physical+=1;
+  chapter.justDone=step.id;
   chapter.opened=!currentSetup(year,chapter);
   if (step.stage!==undefined) chapter.stage=step.stage;
   if (step.id==='post') chapter.stage=5;
-  if (state()!==chapter || s.view!=='chapter' || s.mode!=='use') return;
+  if (year===2100) chapter.person ||= '0'; // the recipient is already known from the start of the journey
+  if (state()!==chapter || s.view!=='chapter') return;
   if (step.send) {
     send(step.send);
     physicalSound(step.sound,preferences.sound);
     return;
   }
   render();
-  if (step.id==='pen') root.querySelector('#draft')?.focus({preventScroll:true});
+  focusStep();
+}
+
+// Keyboard focus follows the visitor to whatever the current step needs.
+function focusStep() {
+  const draft=root.querySelector('.letter-compose #draft');
+  if (draft && !draft.value.trim()) draft.focus({preventScroll:true});
   else (root.querySelector('[data-grip]:not(:disabled)') || root.querySelector('[data-morse-key], .device-panel .primary:not(:disabled)'))?.focus({preventScroll:true});
 }
 
@@ -164,10 +168,10 @@ const traveler = createTraveler({
 });
 
 function startTravel() {
-  if (s.view!=='chapter' || state().busy || state().booting || dispatch || drag || manipulation.active() || morsePress || anatomyFrame !== undefined ||
-    anatomyPointer !== undefined || root.querySelector('dialog[open]')) return false;
+  if (s.view!=='chapter' || state().busy || state().booting || dispatch || drag || manipulation.active() || morsePress || root.querySelector('dialog[open]')) return false;
   const ending = s.index === eras.length - 1;
-  if (ending && !state().completed) return false;
+  // The journey moves on after the message is delivered; the signal line is the one deliberate way to jump.
+  if (!state().completed) return false;
   if (preferences.sound) void arm();
   if (!traveler.press({from:s.index,to:Math.min(s.index+1,eras.length-1),ending})) return false;
   root.classList.add('in-transit');
@@ -176,14 +180,12 @@ function startTravel() {
 }
 
 // Automatic progression: once a delivery is shown, the next era (or the comparison) follows after a readable pause.
-// It freezes while the visitor explores inside, opens the menu or a dialog, or leaves the tab, and can be paused.
+// It freezes while the menu or a dialog is open or the tab is hidden, and can be paused.
 const AUTO_MS = 9000;
-const auto = { index:-1, remaining:AUTO_MS, last:0, timer:undefined, pointed:false };
-// Only a deliberate move onto the invitation counts: a pointer left resting where Send was must not stall the journey.
-document.addEventListener('pointermove',event=>{ auto.pointed=!!event.target.closest?.('.explore-invite'); },{passive:true});
+const auto = { index:-1, remaining:AUTO_MS, last:0, timer:undefined };
 let autoRelease = false;
 function autoBlocked() {
-  return s.mode!=='use' || document.hidden || dispatch || traveler.active() || manipulation.active() ||
+  return document.hidden || dispatch || traveler.active() || manipulation.active() ||
     root.querySelector('dialog[open]') || root.querySelector('#exhibit-menu:popover-open');
 }
 function syncAuto() {
@@ -191,7 +193,6 @@ function syncAuto() {
   if (!eligible) { clearInterval(auto.timer); auto.timer=undefined; auto.index=-1; return; }
   if (auto.index!==s.index) { auto.index=s.index; auto.remaining=AUTO_MS; }
   auto.last=performance.now();
-  auto.pointed=false;
   if (auto.timer===undefined) auto.timer=setInterval(tickAuto,200);
   paintAuto();
 }
@@ -205,10 +206,7 @@ function paintAuto() {
 function tickAuto() {
   const now=performance.now(), elapsed=now-auto.last;
   auto.last=now;
-  // Hovering or focusing the Explore inside invitation holds the countdown so the feature can be discovered.
-  const held=root.querySelector('.explore-invite:focus-within') || auto.pointed && root.querySelector('.explore-invite:hover');
-  root.querySelector('[data-auto]')?.toggleAttribute('data-held',!!held);
-  if (s.autoPaused || held || autoBlocked()) return;
+  if (s.autoPaused || autoBlocked()) return;
   auto.remaining-=elapsed;
   paintAuto();
   if (auto.remaining<=0) advance();
@@ -216,10 +214,10 @@ function tickAuto() {
 // Deliberately browsing the photographs pauses a running countdown; the cue turns into a Continue button.
 // Only the cue is replaced, so the gallery keeps its scroll position, focus and any drag in progress.
 function pauseForGallery() {
-  if (s.view!=='chapter' || s.mode!=='use' || s.autoPaused || auto.timer===undefined || !state().completed) return;
+  if (s.view!=='chapter' || s.autoPaused || auto.timer===undefined || !state().completed) return;
   s.autoPaused = true;
   const cue = root.querySelector('[data-auto]');
-  if (cue) cue.outerHTML = chapterCue(s,htmlT);
+  if (cue) cue.outerHTML = advanceCue(s,htmlT);
 }
 initGallery(root,{ onInteract: pauseForGallery });
 function advance() {
@@ -249,24 +247,27 @@ function sceneSound() {
 }
 
 // The soundtrack follows the visitor: landing motif, the current era's arrangement, or the resolved ending.
-// It sits lower while a device is being operated and lowest while exploring inside one.
+// It sits lower while a device is being operated.
 function updateMusic() {
   if (!preferences.sound) return;
   if (s.view === 'chapter') {
     const ch = state();
-    const mood = traveler.active() ? 'travel' : !s.exhibitEntered ? 'intro' : s.mode !== 'use' ? 'anatomy' : ch.completed ? 'result' : 'interact';
+    const mood = traveler.active() ? 'travel' : !s.exhibitEntered ? 'intro' : ch.completed ? 'result' : 'interact';
     if (traveler.active()) return musicScene(undefined, mood); // the crossing itself chooses when to crossfade
     return musicScene(s.index, mood);
   }
   if (s.view === 'ending') return musicScene('ending', 'ending');
-  if (['home','onboarding','departure'].includes(s.view)) return musicScene('landing', 'landing');
+  if (['home','onboarding'].includes(s.view)) return musicScene('landing', 'landing');
 }
 
 function finishProfile() {
   s.profile.sender=s.profile.sender.trim()||t('Ren','하루');
   s.profile.recipient=s.profile.recipient.trim()||t('Sol','솔');
-  navigate('departure');
+  go(0);
 }
+
+// An era's introduction is a screen of its own: the page cannot scroll until the visitor enters the exhibit.
+const introducing = () => s.view==='chapter' && !s.exhibitEntered;
 
 function render(focus = false) {
   manipulation.cancel();
@@ -274,18 +275,15 @@ function render(focus = false) {
   const action = active?.dataset?.action;
   const value = active?.dataset?.value;
   const field = active?.dataset?.field;
-  const range = active?.hasAttribute?.('data-explode-range');
   const lever = active?.hasAttribute?.('data-morse-key');
   const scroll = document.querySelector('.timeline')?.scrollLeft || 0;
   const galleryState = captureGallery(root);
-  stopAnatomy();
   lastTravelPair='';
   root.innerHTML = renderView(s,preferences,htmlT,id=>escape(tr(id)));
+  document.documentElement.toggleAttribute('data-introduction',introducing());
   const galleryFocused = restoreGallery(root,galleryState);
   syncAuto();
   updateMusic();
-  if (s.view==='chapter' && current().year===2000 && s.mode==='inside' && !modelInside()) applyAnatomy(state().explode,false);
-  syncViewer();
   if (s.view==='chapter') for (const offset of [-1,0,1,2]) preload(s.index+offset);
   sceneSound();
   document.documentElement.lang = preferences.language;
@@ -310,7 +308,6 @@ function render(focus = false) {
       (field && element.dataset.field === field));
     if (active?.closest('#exhibit-menu')) root.querySelector('.exhibit-menu-trigger')?.focus({preventScroll:true});
     else if (lever) (root.querySelector('[data-morse-key]') || root.querySelector('.tape-send'))?.focus({preventScroll:true});
-    else if (range) root.querySelector('[data-explode-range]')?.focus({preventScroll:true});
     else if (matching && !matching.disabled) matching.focus({ preventScroll: true });
     else if (active?.closest('#main')) {
       const replacement = root.querySelector('.device-panel .primary:not(:disabled), .device-panel summary');
@@ -347,7 +344,6 @@ function speakInvitation(message) {
 }
 
 function navigate(view) {
-  stopAnatomy();
   morsePress=undefined;
   silenceAll();
   lastAction = null;
@@ -358,10 +354,12 @@ function navigate(view) {
 
 function go(index) {
   s.index = index;
-  s.autoPaused = false;
-  s.mode = 'use';
-  s.exhibitEntered = false;
   const chapter=state();
+  // An era that was already entered, or a visitor who skips introductions, opens at the device.
+  s.exhibitEntered = Boolean(s.skipIntros || chapter.entered);
+  if (s.exhibitEntered) chapter.entered = true;
+  // Coming back to a finished era must not start counting the visitor out of it again.
+  s.autoPaused = chapter.completed;
   if (!chapter.visited && index>0 && s.message) {
     if (current().year===2000 && s.message.length>160) chapter.longMessage=s.message;
     else chapter.draft=s.message;
@@ -380,8 +378,15 @@ function returnDial(wheel, angle) {
 
 function dialDigit(value, returnAngle = rotateToStop(value)) {
   const ch = state();
-  if (s.view !== 'chapter' || s.mode !== 'use' || !ch.opened || current().year !== 1985 || ch.stage !== 1 || ch.completed || ch.busy || ch.digits.length >= 7) return;
+  if (s.view !== 'chapter' || !ch.opened || current().year !== 1985 || ch.stage !== 1 || ch.completed || ch.busy || ch.digits.length >= 7) return;
   record();
+  // Only the next correct digit is kept, so a slip never has to be undone.
+  if (value!==fictionalNumber[ch.digits.length]) {
+    ch.signal='digit:'+value;
+    feedback('nudge',preferences.sound);
+    render();
+    return returnDial(root.querySelector('[data-dial]'),returnAngle);
+  }
   ch.dialStarted ||= performance.now();
   ch.digits += value;
   ch.signal = '';
@@ -502,90 +507,6 @@ function send(method) {
   beginDispatch(method);
 }
 
-const modelInside = () => s.view==='chapter' && s.mode==='inside' && usesModel(current().year,state());
-
-// Mounts the persistent 3D viewer into the freshly rendered Inside panel, or detaches it.
-function syncViewer() {
-  const host = root.querySelector('[data-viewer3d]');
-  if (!host) return viewer?.detach();
-  if (!viewer) {
-    viewerRequest ??= import('./viewer3d/viewer.mjs').then(({ createViewer }) => {
-      viewer = createViewer({
-        onPick: component => perform('component', String(component)),
-        reducedMotion: () => reducedMotion.matches
-      });
-      if (!viewer) viewerSupport.webgl = false;
-      else window.__viewer3d = viewer;
-      if (root.querySelector('[data-viewer3d]')) render();
-    });
-    return;
-  }
-  const chapter = state();
-  const style = getComputedStyle(root.querySelector('main'));
-  viewer.attach(host);
-  viewer.show(current().year, { scene: style.getPropertyValue('--scene').trim() || undefined, accent: style.getPropertyValue('--accent').trim() || undefined }, {
-    recipient: t('Minji','민지'), sender: t('Visitor','보낸이'), street: postalRoute.address.slice(0,2).join(' · '), invitation: chapter.draft.trim() || t(...talk)
-  })
-    .then(() => {
-      if (host !== root.querySelector('[data-viewer3d]')) return;
-      viewer.setExplode(chapter.explode);
-      viewer.setIsolate(chapter.isolate);
-      viewer.select(chapter.component, viewerFocus);
-      viewerFocus = false;
-    });
-}
-
-function explodeSound(before, amount) {
-  if (amount === before) return;
-  const passes = at => Math.min(amount,before)<at && Math.max(amount,before)>=at;
-  if (amount===0) anatomySound('close',preferences.sound);
-  else if (before===0) anatomySound('open',preferences.sound);
-  else if (passes(18)) anatomySound('release',preferences.sound);
-  else if ([38,61,84].some(passes)) anatomySound('guide',preferences.sound);
-}
-
-function stopAnatomy() {
-  if (anatomyFrame !== undefined) cancelAnimationFrame(anatomyFrame);
-  anatomyFrame = undefined;
-}
-
-function applyAnatomy(amount,playSound=true) {
-  const stage = root.querySelector('.layer-stage');
-  if (!stage) return;
-  const chapter = state();
-  const before = chapter.explode;
-  chapter.explode = amount;
-  paintNokia(stage,amount);
-  stage.toggleAttribute('data-markers',amount>=70);
-  const range = root.querySelector('[data-explode-range]');
-  range.value = amount;
-  range.setAttribute('aria-valuetext',`${Math.round(amount)}%`);
-  range.nextElementSibling.value = `${Math.round(amount)}%`;
-  for (const control of root.querySelectorAll('[data-action="explode"]')) {
-    const selected = Number(control.dataset.value) === 0 ? amount === 0 : amount === 100;
-    control.classList.toggle('selected',selected);
-    control.classList.toggle('quiet',!selected);
-    control.setAttribute('aria-pressed',selected);
-  }
-  if (playSound) explodeSound(before, amount);
-}
-
-function moveAnatomy(destination) {
-  stopAnatomy();
-  const from = state().explode;
-  if (from===destination) return;
-  if (reducedMotion.matches) return applyAnatomy(destination);
-  const start = performance.now();
-  function move(now) {
-    const progress = Math.min(1,(now-start)/650);
-    const smooth = progress*progress*(3-2*progress);
-    applyAnatomy(from+(destination-from)*smooth);
-    if (progress<1) anatomyFrame = requestAnimationFrame(move);
-    else anatomyFrame = undefined;
-  }
-  anatomyFrame = requestAnimationFrame(move);
-}
-
 const actions = {
   'morse-mark':(ch,v)=>{
     const pattern=morseWord[ch.morse.length];
@@ -623,6 +544,8 @@ const actions = {
     physicalSound('receiver',preferences.sound);
   },
   erase: ch => { ch.digits = ch.digits.slice(0,-1); ch.signal = ''; },
+  'clear-number': ch => { ch.digits = ''; ch.signal = ''; },
+  intent: (ch,v) => { const [field,choice]=v.split(':'); if (intentFields.some(([id])=>id===field)) ch[field]=choice; },
   key: (ch,v) => { ch.keyed=true; tap(ch,v,performance.now()); feedback('key',preferences.sound,v); },
   delete: ch => backspace(ch),
   fill: ch => { ch.draft = (current().year!==1850 && !ch.longMessage && s.message) || t(...talk); ch.pending = null; },
@@ -633,7 +556,6 @@ const actions = {
   assist: ch => {
     ch.draft ||= s.message || t(...talk);
     ch.assisted = true;
-    ch.stage = 4;
     feedback('scene-spatial',preferences.sound);
   },
   'intent-preview': ch => {
@@ -665,13 +587,14 @@ function perform(action,value) {
   if (traveler.active() || manipulation.active()) return;
   if (action === 'previous' && s.view === 'chapter' && s.index > 0 && !s.replay) return go(s.index-1);
   // The signal line lets a visitor skip ahead or return to any era; a message in progress (sending) is never cut off.
-  if (action === 'jump' && s.view === 'chapter' && !s.replay && !ch.busy && !ch.booting) { const to=Number(value); if (to!==s.index && eras[to]) { silenceAll(); return go(to); } return; }
+  if (action === 'jump' && s.view === 'chapter' && !s.replay && !ch.busy) { const to=Number(value); if (to!==s.index && eras[to]) { silenceAll(); return go(to); } return; }
   if (action === 'advance' && s.view === 'chapter') return advance();
   if (action === 'replay-back') return endReplay();
   if (action === 'replay' && s.view === 'ending') return startReplay(Number(value));
   if (action === 'auto-pause') { s.autoPaused = true; return render(); }
+  if (introducing() && (['transmit','digit'].includes(action) || Object.hasOwn(actions,action))) return;
   if (action === 'transmit') {
-    if (s.view==='chapter' && s.mode==='use' && !ch.busy) {
+    if (s.view==='chapter' && !ch.busy) {
       record();
       return send(value);
     }
@@ -679,7 +602,7 @@ function perform(action,value) {
   }
   if (action === 'digit') return dialDigit(value);
   if (Object.hasOwn(actions,action)) {
-    if (s.view !== 'chapter' || s.mode !== 'use' || ch.busy || ch.booting || (!ch.opened && action!=='fill')) return;
+    if (s.view !== 'chapter' || ch.busy || ch.booting || (!ch.opened && action!=='fill')) return;
     record();
     actions[action](ch,value);
     return render();
@@ -706,70 +629,40 @@ function perform(action,value) {
       root.querySelector('#exhibit-menu')?.hidePopover();
       root.querySelector('.exhibit-menu-trigger')?.focus();
       return;
+    case 'skip-intros':
+      s.skipIntros = true;
+      // falls through: the current introduction closes as well
     case 'enter-era': {
-      s.exhibitEntered = true;
+      s.exhibitEntered = state().entered = true;
       render(true);
       root.querySelector('#era-exhibit')?.focus({preventScroll:true});
       return;
     }
     case 'home': return navigate('home');
     case 'start': return navigate('onboarding');
-    case 'depart': return go(0);
-    case 'artifact-reset':
-      if (s.view!=='chapter' || s.mode!=='use' || ch.busy || ch.booting) return;
-      Object.assign(ch,{physical:0,opened:false,stage:0,digits:'',morse:[],marks:'',signal:'',alt:false,pending:null});
+    case 'intros': s.skipIntros = !s.skipIntros; break;
+    case 'assist-step': return root.querySelector('[data-grip]:not(:disabled)')?.click();
+    case 'step-back':
+      if (s.view!=='chapter' || !stepBack(current().year,ch)) return;
+      lastAction=null;
       silenceAll();
-      break;
-    case 'mode':
-      if (s.mode === value) return;
-          stopAnatomy();
+      render();
+      return focusStep();
+    case 'restart-era':
+      if (s.view!=='chapter' || ch.busy || ch.booting) return;
+      s.chapters[s.index]=Object.assign(restartChapter(createSession().chapters[s.index],ch),{entered:true});
+      s.autoPaused=false;
+      lastAction=null;
       silenceAll();
-      lastAction = null;
-      s.mode = value;
-      // Leaving the result to explore pauses the countdown; Continue resumes the journey.
-      if (ch.completed && value !== 'use') s.autoPaused = true;
-      if (value === 'inside' && !ch.discoveries.includes(ch.component)) ch.discoveries.push(ch.component);
-      break;
-    case 'component':
-      ch.component = Number(value);
-      viewerFocus = modelInside();
-      if (current().year===2000 || viewerFocus) anatomySound('inspect',preferences.sound);
-      if (!ch.discoveries.includes(ch.component)) ch.discoveries.push(ch.component);
-      break;
-    case 'study':
-      ch.study = value;
-      ch.zoom = false;
-      ch.isolate = false;
-      break;
-    case 'camera':
-      viewer?.view(value);
-      return;
-    case 'explode':
-      if (modelInside()) {
-        explodeSound(ch.explode, Number(value));
-        ch.explode = Number(value);
-        break;
-      }
-      if (current().year===2000) {
-        if (ch.zoom || ch.isolate) {
-          ch.zoom=ch.isolate=false;
-          render();
-        }
-        return moveAnatomy(Number(value));
-      }
-      ch.explode = Number(value);
-      ch.zoom = false;
-      ch.isolate = false;
-      break;
-    case 'isolate':
-      ch.isolate = !ch.isolate;
-      if (ch.isolate && current().year===2000 && ch.explode===0) ch.explode=100;
-      break;
-    case 'zoom':
-      ch.zoom = !ch.zoom;
-      if (ch.zoom && current().year===2000 && ch.explode>0) ch.isolate=true;
-      if (!ch.zoom && current().year===2000) ch.isolate=false;
-      break;
+      render(true);
+      return focusStep();
+    case 'to-gallery':
+      pauseForGallery();
+      root.querySelector('.gallery')?.scrollIntoView({behavior:reducedMotion.matches?'auto':'smooth',block:'start'});
+      return root.querySelector('.gallery-track')?.focus({preventScroll:true});
+    case 'to-device':
+      window.scrollTo({top:0,behavior:reducedMotion.matches?'auto':'smooth'});
+      return root.querySelector('#era-exhibit')?.focus({preventScroll:true});
     case 'sources': if (s.view !== 'sources') sourceView = s.view; return navigate('sources');
     case 'source-back': return navigate(sourceView || 'home');
     case 'reset-open': render(); return document.querySelector('#reset-dialog').showModal();
@@ -822,35 +715,6 @@ root.addEventListener('input',e=>{
     return;
   }
 
-  if (e.target.hasAttribute('data-pager-door')) {
-    const previous=state().pagerDoor;
-    const amount=Number(e.target.value);
-    state().pagerDoor=amount;
-    root.querySelector('[data-pager-compartment]').style.setProperty('--door',amount/100);
-    e.target.nextElementSibling.value = amount + '%';
-    if (amount!==previous && (amount===0 || amount===100)) physicalSound(amount===0?'closure':'release',preferences.sound);
-    return;
-  }
-  if (e.target.hasAttribute('data-explode-range') && modelInside()) {
-    const chapter = state(), amount = Number(e.target.value);
-    explodeSound(chapter.explode, amount);
-    chapter.explode = amount;
-    viewer?.setExplode(amount);
-    e.target.setAttribute('aria-valuetext',`${amount}%`);
-    e.target.nextElementSibling.value = `${amount}%`;
-    for (const control of root.querySelectorAll('[data-action="explode"]')) {
-      const chosen = Number(control.dataset.value) === amount;
-      control.classList.toggle('selected',chosen);
-      control.classList.toggle('quiet',!chosen);
-      control.setAttribute('aria-pressed',chosen);
-    }
-    return;
-  }
-  if (e.target.hasAttribute('data-explode-range')) {
-    stopAnatomy();
-    applyAnatomy(Number(e.target.value));
-    return;
-  }
   if (e.target.dataset.field !== 'draft') return;
   const ch = state();
   record();
@@ -868,10 +732,11 @@ root.addEventListener('input',e=>{
       fold.disabled=!ch.draft.trim();
       const destination=root.querySelector('[data-drop]');
       if (destination) destination.hidden=fold.disabled;
+      fold.closest('[data-workbench]').toggleAttribute('data-locked',fold.disabled);
       const instruction=root.querySelector('#work-instruction');
-      if (instruction) instruction.textContent=fold.disabled
-        ? t('Write your letter to unlock the fold.','편지를 쓰면 접을 수 있습니다.')
-        : fold.getAttribute('aria-label');
+      if (instruction) instruction.textContent=fold.disabled ? t(...letterPrompt.title) : fold.getAttribute('aria-label');
+      const hint=root.querySelector('.work-stage-hint');
+      if (hint) hint.textContent=t(...(fold.disabled ? letterPrompt.hint : currentSetup(current().year,ch).hint));
     }
   }
   const physicalLCD = root.querySelector('.hardware-lcd');
@@ -903,6 +768,8 @@ function startMorse(target,pointer) {
   morsePress={target,pointer,time:performance.now()};
   target.dataset.pressed='true';
   target.style.setProperty('--dash-ms',dashThreshold+'ms');
+  const pressed=morsePress;
+  setTimeout(()=>{ if (morsePress===pressed) target.dataset.held='true'; },dashThreshold);
   physicalSound('contact',preferences.sound);
 }
 
@@ -911,6 +778,7 @@ function endMorse() {
   const {time,target}=morsePress;
   morsePress=undefined;
   delete target.dataset.pressed;
+  delete target.dataset.held;
   const mark=pulseSymbol(performance.now()-time);
   physicalSound('release',preferences.sound);
   perform('morse-mark',mark);
@@ -927,7 +795,10 @@ document.addEventListener('keydown', e => {
     return;
   }
   if (e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented || document.querySelector('dialog[open]')) return;
-  if (e.target.matches?.('[data-viewer3d]') && viewer?.keydown(e)) return e.preventDefault();
+  if (e.key==='Enter' && !e.repeat && introducing() && (e.target===document.body || e.target.id==='main')) {
+    e.preventDefault();
+    return perform('enter-era','');
+  }
   if (e.key==='Enter' && e.target.matches?.('[data-morse-key]')) {
     e.preventDefault();
     if (!e.repeat) startMorse(e.target,null);
@@ -939,13 +810,13 @@ document.addEventListener('keydown', e => {
     return;
   }
   if (space && !isEditable(e.target)) {
-    if (s.view==='chapter' && (e.target.closest('#main') && !e.target.closest('[data-action="enter-era"], [data-gallery]') || traveler.held() || e.target===document.body)) {
+    if (s.view==='chapter' && (e.target.closest('#main') && !e.target.closest('button, a, summary, [data-gallery]') || traveler.held() || e.target===document.body)) {
       e.preventDefault();
       if (first && !enterTravel && holdPointer === undefined) startTravel();
       return;
     }
   }
-  if (s.view !== 'chapter' || s.mode !== 'use' || state().busy || state().completed || e.target.matches('input, textarea, select, [contenteditable]')) return;
+  if (s.view !== 'chapter' || introducing() || state().busy || state().completed || e.target.matches('input, textarea, select, [contenteditable]')) return;
   if (current().year === 1985 && state().stage === 1 && /^\d$/.test(e.key)) {
     e.preventDefault();
     dialDigit(e.key);
@@ -976,10 +847,6 @@ root.addEventListener('pointerdown',e=>{
   if (e.button!==0 || !e.isPrimary) return;
   const hold=e.target.closest('[data-hold]');
   const morse=e.target.closest('[data-morse-key]');
-  if (e.target.matches('[data-explode-range], [data-pager-door]')) {
-    stopAnatomy();
-    anatomyPointer = e.pointerId;
-  }
   if (hold && !spaceDown && startTravel()) {
     holdPointer=e.pointerId;
     root.setPointerCapture(e.pointerId);
@@ -991,7 +858,6 @@ root.addEventListener('pointerdown',e=>{
   }
 });
 root.addEventListener('pointerup',e=>{
-  if (anatomyPointer === e.pointerId) anatomyPointer = undefined;
   if (holdPointer===e.pointerId) {
     holdPointer=undefined;
     traveler.release();
@@ -999,18 +865,16 @@ root.addEventListener('pointerup',e=>{
   if (morsePress?.pointer===e.pointerId) endMorse();
 });
 for (const event of ['pointercancel','lostpointercapture']) root.addEventListener(event,e=>{
-  if (anatomyPointer === e.pointerId) anatomyPointer = undefined;
   if (holdPointer===e.pointerId) {
     holdPointer=undefined;
     traveler.release();
   }
   if (morsePress?.pointer===e.pointerId) {
     delete morsePress.target.dataset.pressed;
+    delete morsePress.target.dataset.held;
     morsePress=undefined;
   }
 });
-
-document.addEventListener('pointerup',e=>{ if (anatomyPointer === e.pointerId) anatomyPointer=undefined; });
 
 const pointerAngle = (event,rect) => Math.atan2(event.clientY-rect.top-rect.height/2,event.clientX-rect.left-rect.width/2)*180/Math.PI;
 root.addEventListener('pointerdown',e=>{
@@ -1053,7 +917,7 @@ root.addEventListener('pointercancel',e=>{
 function interrupt() {
   manipulation.cancel();
   lastAction = null;
-  holdPointer = anatomyPointer = undefined;
+  holdPointer = undefined;
   spaceDown = false;
   enterTravel = false;
   if (morsePress) delete morsePress.target.dataset.pressed;
@@ -1061,7 +925,6 @@ function interrupt() {
   if (drag) drag.wheel.style.transform = '';
   drag = undefined;
   traveler.interrupt();
-  stopAnatomy();
   if (dispatch) transmission.pause();
   silenceAll();
   pauseSound();

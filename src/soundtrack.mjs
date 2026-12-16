@@ -7,7 +7,7 @@
 //
 // Mix hierarchy: interaction feedback (audio.mjs) > communication cues > environment > this music.
 // The music bus ducks whenever an interaction sound plays, sits lower while the visitor is
-// operating a device or exploring inside it, and crossfades between eras instead of restarting.
+// operating a device, and crossfades between eras instead of restarting.
 
 import { audioGraph, onEffect, setAmbienceScale } from './audio.mjs';
 
@@ -34,7 +34,7 @@ const SCENES = {
   7: { bpm:52, lead:'sine', pad:'shimmer', stretch:true, verb:.62, level:1.33 },                   // 2100 abstract
   ending: { bpm:62, lead:'felt', pad:'strings', counter:'bell', bass:'sub', verb:.42, resolve:true, level:.83 },
 };
-const FOCUS = { landing:1, intro:1, interact:.55, result:.9, anatomy:.45, travel:.85, ending:1 };
+const FOCUS = { landing:1, intro:1, interact:.55, result:.9, travel:.85, ending:1 };
 
 let ctx, out, duck, focus, volume, verb, echo, echoReturn, noiseBuffer, timer;
 let layers = [];

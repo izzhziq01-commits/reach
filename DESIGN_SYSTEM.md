@@ -1,29 +1,32 @@
 # REACH. · Design system
 
-## Cover and typography
+Less interface, more immersion, clearer interaction. `src/staging.css` is the art direction. `index.html` imports the five older sheets into `@layer base`, so anything in `staging.css` wins without specificity fights. An `!important` in an older sheet still beats it: change that one where it is.
 
-The opening is a postal jacket. The condensed plum REACH. wordmark ends with a vermilion period. An angled photographic crop connects an envelope and a telephone cord. The invitation and action sit in the negative space. The addressed-envelope onboarding carries the postal design into the journey. The closing comparison uses the eight era artifacts.
+## What stays the same in every era
 
-Barlow Condensed Black supplies the display year, wordmark and small physical keycap. Georgia brings a fragment of handwriting culture to the letter and its signature. Noto Sans KR is locally packaged for all modern Hangul syllables and common jamo, with native fallback for uncovered scripts. Functional historical lettering remains constrained to an LCD, a telegraph tape or a desktop window. [Typeface and asset credits](ASSET_MANIFEST.md)
+- **Wordmark**: plum or cream REACH. with its coloured period, top left. Menu is top right. Neither has a background.
+- **Year line**: the eight signal shapes. Passed years are solid, the current year is larger, years ahead are faint.
+- **Type**: `--t-lead` is the instruction and the largest text while the visitor works. `--t-text` explains, `--t-small` covers notes and secondary links. Barlow Black is kept for years, durations, MEET and the closing line. Korean uses the packaged Noto Sans KR and breaks between words.
+- **Instruction order**: what to do, how, what just worked and step n of m, then Previous step and Restart this era. It sits straight on the scene, never in a panel.
+- **Cues**: a dashed circle is the destination, the hand and orange label mark what to move, the dotted path joins them.
+- **Buttons**: one filled button per screen for the next action. Everything secondary is underlined text.
 
-## Scene script
+## What changes with the era
 
-- **1850** lays ivory paper and ink against a blue writing surface. Folding and addressing advance the paper itself.
-- **1870** reverses the composition around a rust-coloured brass workbench and a real duration-sensitive key.
-- **1920** places the upright telephone against a dark burgundy field with a curved portrait crop.
-- **1985** hangs the rotary phone low on an apricot domestic counter, with the dial interaction on the right.
-- **1995** offsets a paged device against an acidic olive field with a slanted print crop.
-- **2000** centres a full-height Nokia photograph on an icy surface. Its LCD and physical key positions drive a real multi-tap composer. A label attached to the handset opens the case.
-- **2005** moves the title down to the computer desk and layers a local messenger at its edge.
-- **2015** places early mobile glass against lilac with an opposing message control.
-- **2026** uses a hard-lit coral stage for modern parallel channels.
-- **2040** uses pale optical light and a curved field for the speculative glasses.
-- **2070** leaves the terminal on a cobalt stage and the title on the opposite edge. The fictional representative is visibly marked.
-- **2100** reduces contrast and visible equipment after transmission. It leads to a comparison of the eight delivery times and the REACH. signature.
+| Era | Surface | Composition |
+| --- | --- | --- |
+| 1850 | blue writing desk | paper objects across the desk, the letter itself is the form |
+| 1870 | rust workbench | key enters from the left edge, MEET and the instruction beside its knob |
+| 1985 | apricot wall | telephone hangs from the top right, number on a paper slip |
+| 2000 | ice blue | handset at full height, its own keys and LCD do the work |
+| 2005 | green room | the monitor photograph fills the scene, Messenger runs on its screen |
+| 2026 | coral | phone lies diagonally, the five ways to reach someone are a plain list |
+| 2040 | sand, then the library | wearer and stand first, then the view through the glasses with caption-like text |
+| 2100 | warm grey | the cuff at large scale, intention chosen as words in a sentence |
 
-The chapter axis shows progress. Future stations change colour and carry a speculative label. Visited and sent states use shape as well as colour. During a hold, the diagonal crop and field brighten and shift together. The year stays fixed during charging, then moves across one cut while the audio filter follows. The flight cue resolves into the new era when the visitor arrives.
+Results keep the same surface and give the duration the largest type. Sending scenes darken the same photograph. The closing scene sets eight durations on a logarithmic scale against plum and ends on "Different technologies. Same human intention."
 
-Follow Your Message shares the diagonal composition. Each scene follows the medium, from the postal route and Morse tape to the spatial invitation and the contours of the final intention.
+Below 900px the picture and the words take turns on the same surface.
 
 ## Accessibility and input
 

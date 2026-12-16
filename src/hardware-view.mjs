@@ -9,21 +9,24 @@ export function dialLimit(value) {
 }
 
 export function rotaryArtifact(chapter,t) {
-  const next=chapter.book && fictionalNumber.startsWith(chapter.digits) ? fictionalNumber[chapter.digits.length] : undefined;
-  return `<div class="rotary-specimen">
-    <img src="./media/${chapter.opened && !chapter.delivery?'objects/rotary-bed.webp':'physical/rotary-open.jpg'}" alt="${t('Model 500 rotary telephone with the receiver lifted','수화기를 든 모델 500 회전식 전화기')}" draggable="false">
-    ${chapter.opened && !chapter.delivery?`<div class="photo-dial" data-dial>
+  const next=chapter.book || chapter.digits ? fictionalNumber[chapter.digits.length] : undefined;
+  const dialling=chapter.opened && !chapter.delivery;
+  return `<div class="rotary-specimen ${dialling?'dialling':''}"><div class="rotary-scene">
+    <img src="./media/${dialling?'objects/rotary-bed-cut.webp':'objects/rotary-open-cut.webp'}" alt="${t('Model 500 rotary telephone with the receiver lifted','수화기를 든 모델 500 회전식 전화기')}" draggable="false">
+    ${dialling?`<div class="photo-dial" data-dial>
       <img src="./media/objects/rotary-wheel.webp" alt="" draggable="false">
-      ${dialPoints.map(([x,y],i)=>button('digit',`<span class="sr-only">${t('Dial','다이얼')} ${'1234567890'[i]}</span>`,'dial-digit','1234567890'[i],`style="--x:${x}%;--y:${y}%" ${next==='1234567890'[i]?'data-next-digit':''}`)).join('')}
+      ${dialPoints.map(([x,y],i)=>button('digit',`<span class="sr-only">${t('Dial','다이얼')} ${'1234567890'[i]}</span>${next==='1234567890'[i]?`<b aria-hidden="true">${next}</b>`:''}`,'dial-digit','1234567890'[i],`style="--x:${x}%;--y:${y}%" ${next==='1234567890'[i]?'data-next-digit':''}`)).join('')}
     </div><i class="photo-stop" aria-hidden="true"></i>`:''}
-  </div>`;
+  </div></div>`;
 }
 
-export function telegraphArtifact(t,interactive,signals=0) {
+export function telegraphArtifact(t,interactive,signals=0,expected='-') {
+  const dash=expected==='-';
   return `<div class="key-specimen">
     <img src="./media/objects/chester-base.webp" alt="${t('Chester straight telegraph key with brass lever and terminal screws','황동 레버와 나사 단자가 달린 체스터 전신 키')}" draggable="false">
-    ${interactive?`<button type="button" class="key-knob" data-morse-key aria-keyshortcuts="Enter" aria-describedby="morse-prompt" aria-label="${t('Depress the telegraph lever','전신 레버 누르기')}">
-      <i class="lever-halo ${signals===0?'first-signal':''}" aria-hidden="true"></i><i class="lever-timing" aria-hidden="true"><b></b></i>
+    ${interactive?`<button type="button" class="key-knob" data-morse-key data-expect="${dash?'dash':'dot'}" aria-keyshortcuts="Enter" aria-describedby="morse-prompt" aria-label="${t('Telegraph button','전신기 버튼')}">
+      <svg class="hold-ring" viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="35"/><circle cx="40" cy="40" r="35" pathLength="1"/></svg>
+      <span class="key-cue" aria-hidden="true" data-release="${dash?t('Now let go','이제 떼세요'):t('Too long','너무 길어요')}"><b>${dash?t('Hold','길게'):t('Tap','짧게')}</b></span>
     </button>`: ''}
     <img class="lever-photograph" src="./media/objects/chester-arm.webp" alt="" draggable="false"><img class="key-pivot" src="./media/objects/chester-pivot.webp" alt="" draggable="false">
   </div>`;

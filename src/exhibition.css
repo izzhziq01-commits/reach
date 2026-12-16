@@ -19,7 +19,6 @@
 .era-period{font:650 .77rem/1.4 var(--mono);margin-block-end:1rem;text-transform:uppercase}
 .era-year{font:900 clamp(5rem,14vw,14rem)/.78 var(--display);letter-spacing:-.025em;color:#ffbc91}
 .era-premise{max-width:31rem;margin-block:1rem;font-size:clamp(.95rem,1.6vw,1.12rem)}
-.button.era-entry{border:1px solid #fff5df;padding:.7rem 1rem;min-height:44px;background:#20172170;color:inherit}
 .chapter[data-year="1870"] .era-opening>img{object-position:68% 52%}
 .chapter[data-year="1985"] .era-opening>img{object-position:62% 58%}
 .chapter[data-year="2000"] .era-opening>img{object-position:55% 44%}
@@ -81,12 +80,9 @@
 .wearer-view .spatial-window .person-name{color:#ffd1ac;font-weight:750}
 .wearer-view .spatial-marker{font-size:.72rem}
 
-/* A light and dark edge keeps the editorial controls legible over mixed photography. */
-.exhibit-tools>.brand,.exhibit-menu-trigger{background:none;color:#fff7e7;text-shadow:0 1px 2px #231d28,0 0 5px #231d28,-1px 0 #231d28,1px 0 #231d28}
 .exhibit-tools>.brand,.exhibit-menu-trigger{min-height:44px}
 .exhibit-menu-trigger:hover,.exhibit-tools>.brand:hover{text-decoration:underline;text-underline-offset:.24em}
 .exhibit-tools :is(.brand,.exhibit-menu-trigger):focus-visible{outline:2px solid #ffe7b9;box-shadow:0 0 0 4px #241b29}
-body:has(.opening) .exhibit-menu-trigger{color:#231d28;text-shadow:0 0 3px #fff7e7,0 1px #fff7e7}
 .exhibit-menu .menu-close{justify-self:end;font:700 .75rem var(--mono);text-decoration:underline;text-underline-offset:.2em}
 .chapter-top{justify-content:flex-end}
 .chapter .chapter-copy .exhibit-recipient>strong{border-bottom:2px solid color-mix(in srgb,currentColor 42%,transparent)}
@@ -101,24 +97,13 @@ body:has(.opening) .exhibit-menu-trigger{color:#231d28;text-shadow:0 0 3px #fff7
 .chapter .workbench .slide-target::after{transform:translateY(12px)}
 .chapter .workbench[data-aligned="true"] .work-target{border-style:solid;border-width:3px}
 .chapter .workbench .work-target[hidden]{display:none}
-.workbench:not([data-grab]) .work-grip:not(:disabled)::after{content:"";position:absolute;inset:2% 5%;border:1px dashed var(--cue-ink);outline:1px solid var(--cue-edge);outline-offset:2px;border-radius:44%;pointer-events:none;opacity:0;animation:show-active-part 0s .15s forwards}
-.workbench[data-gesture="drag"]:not([data-grab]) .work-grip:not(:disabled)::after{inset:auto 2% 2% auto;width:12px;aspect-ratio:1;border-radius:50%;background:var(--cue-ink)}
-.workbench[data-demonstrate]:not([data-grab]) .work-grip:not(:disabled)::after{animation:cue-retry 1.15s ease-in-out 2 both}
-@keyframes show-active-part{to{opacity:1}}
-@keyframes cue-retry{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.7;transform:scale(1.16)}}
 .chapter .work-caption .work-stage-hint{visibility:visible;animation:none}
 .workshop:has([data-attempts]) .work-caption .work-stage-hint{visibility:visible;animation:none}
-.key-knob .lever-halo,.lever-halo.first-signal{opacity:1;border:2px dashed #382b20;outline:1px solid #fff1c7}
-.key-knob .lever-halo::after{content:"";position:absolute;inset:calc(50% - 3px);border-radius:50%;background:#382b20;outline:1px solid #fff1c7}
-.key-knob[data-pressed] .lever-halo{opacity:.65}
 @media(prefers-reduced-motion:reduce){
- .workbench:not([data-grab]) .work-grip:not(:disabled)::after,.workbench[data-demonstrate]:not([data-grab]) .work-grip:not(:disabled)::after{animation:none;opacity:1}
  .chapter .work-caption .work-stage-hint{animation:none;visibility:visible}
 }
 
-.photo-dial .dial-digit[data-next-digit]{outline:2px dashed #2e2225;outline-offset:1px;box-shadow:0 0 0 4px #fff0d5}
 .postal-address b{font-weight:800;color:#762b31}
-.workshop:has(.work-grip:disabled) .work-stage-hint{display:none}
 
 /* Instructions are set in the exhibit caption, next to the physical object. */
 .chapter .work-caption{padding-block:.7rem;border-bottom:0}
@@ -126,11 +111,9 @@ body:has(.opening) .exhibit-menu-trigger{color:#231d28;text-shadow:0 0 3px #fff7
 .chapter .work-caption [data-work-status]{font:650 .88rem/1.35 var(--body)}
 .chapter .work-caption .prep-count{letter-spacing:0;text-transform:none}
 .chapter .device-panel .hint,.dial-next,.morse-prompt{font-size:clamp(.92rem,1.2vw,1.03rem);line-height:1.42}
-.anatomy-instruction{font-weight:700;max-width:44ch}
 .wearer-view .device-panel .spatial-target{border:0;padding-inline:0}
 
 /* The introduction retains its composition, then leaves the layout at entry. */
-.era-opening[hidden]{display:none}
 .chapter[data-exhibit-entered] #era-exhibit{padding-block-start:3.7rem}
 .chapter .chapter-grid .chapter-copy h1{display:flex;flex-wrap:wrap;align-items:baseline;gap:.3rem .48rem;line-height:1.1}
 .chapter .chapter-grid .chapter-copy h1>span{font:850 clamp(1.7rem,3.2vw,3rem)/.95 var(--display);letter-spacing:0}
@@ -138,7 +121,6 @@ body:has(.opening) .exhibit-menu-trigger{color:#231d28;text-shadow:0 0 3px #fff7
 .chapter .chapter-copy .exhibit-recipient{margin-block:.55rem}
 .chapter .work-caption{padding:.25rem 0 .7rem;row-gap:.28rem}
 .chapter .work-caption #work-instruction{font-size:clamp(1.35rem,2.5vw,2.15rem);line-height:1.13;text-wrap:pretty}
-.chapter .work-caption .work-assistance{align-self:start}
 .chapter .device-panel :is(.morse-prompt,.dial-next,.device-instruction,.field>span:not(.sr-only)),
 .chapter .device-panel .hint:first-child{font-weight:750;font-size:clamp(1.13rem,1.8vw,1.7rem);line-height:1.2}
 .chapter .device-panel .primary:not(.menu-close){font-size:clamp(.94rem,1.25vw,1.12rem)}
@@ -155,7 +137,6 @@ body:has(.opening) .exhibit-menu-trigger{color:#231d28;text-shadow:0 0 3px #fff7
   .chapter .work-caption{display:flex;flex-direction:column;align-items:flex-start;gap:.35rem}
 }
 .chapter[data-exhibit-entered]{min-height:100svh}
-.chapter[data-exhibit-entered] .workbench:not([data-grab]):not([data-demonstrate]) .work-grip:not(:disabled)::after{opacity:1;animation:none}
 .chapter .device-panel .sms-interface>.hint{font-weight:750;font-size:clamp(1.13rem,1.8vw,1.7rem);line-height:1.2}
 .chapter .chapter-grid.wearer-view .chapter-copy h1>span{font-size:clamp(1.7rem,3.2vw,3rem)}
 .chapter .wearer-view .spatial-window>.hint:first-child{font-size:.95rem;line-height:1.4}
@@ -169,7 +150,6 @@ body:has(.opening) .exhibit-menu-trigger{color:#231d28;text-shadow:0 0 3px #fff7
 .chapter[data-year="2040"] .workbench[data-step="view-ar"] .work-target{width:6%;border-color:#fff1d4;outline-color:#332733}
 .chapter[data-year="2040"] .workbench[data-step="view-ar"] .work-target::after{background:#fff1d4;outline-color:#332733}
 .chapter[data-year="2040"] .grip-calibrate-ar{min-height:44px;width:max(8%,44px)}
-.chapter[data-year="2040"] .workbench .grip-calibrate-ar:not(:disabled)::after{content:none}
 .chapter[data-year="2040"] .grip-calibrate-ar .grip-material{border:2px solid #fff4d6;outline:1px solid #32272e;box-shadow:none;background:conic-gradient(#fff2c8 calc(var(--grip,0) * 1turn),transparent 0)}
 .ar-pov-reveal{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:6;animation:ar-wearer-reveal .46s ease-out both}
 @keyframes ar-frame-seated{from{scale:1.045}to{scale:1}}
@@ -201,19 +181,8 @@ body:has(.opening) .exhibit-menu-trigger{color:#231d28;text-shadow:0 0 3px #fff7
 .ending-comparison .time-row:hover .replay-era span,.ending-comparison .replay-era:focus-visible span{opacity:1;transform:none}
 .ending-comparison .replay-era:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 @media (hover:none){.ending-comparison .replay-era span{opacity:.75;transform:none}}
-
-/* Delivery result: one invitation to explore, secondary to the result itself. */
-.delivery-result .explore-invite{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .9rem;margin-top:1rem;padding-top:.9rem;border-top:1px solid color-mix(in srgb,currentColor 30%,transparent)}
-.delivery-result .explore-invite p{flex-basis:100%;margin:0;font:650 .95rem/1.35 var(--body)}
-.delivery-result .explore-inside{border:2px solid currentColor;background:transparent;color:inherit;font-weight:750;padding:.55em .9em}
-.delivery-result .explore-inside:hover{background:color-mix(in srgb,currentColor 10%,transparent)}
-.chapter .modes{display:flex;gap:1.2rem;align-items:center}
 .chapter-top:empty{padding:0;min-height:0}
 
-/* Drag demonstration: a dot travels from the part to its destination a few times, then rests. */
-.workbench[data-gesture="drag"]:not([data-grab]) .work-grip:not(:disabled)::before{content:"";position:absolute;left:50%;top:50%;width:20px;height:20px;margin:-10px;border-radius:50%;background:var(--cue-ink,#231d28);outline:3px solid var(--cue-edge,#fff3d8);pointer-events:none;z-index:3;opacity:0;animation:drag-demo 2.4s ease-in-out .5s 3}
-@keyframes drag-demo{0%{transform:none;opacity:0}12%{transform:none;opacity:1}68%{transform:translate(var(--dx,0),var(--dy,0));opacity:1}88%,100%{transform:translate(var(--dx,0),var(--dy,0));opacity:0}}
-@media (prefers-reduced-motion:reduce){.workbench[data-gesture="drag"]:not([data-grab]) .work-grip:not(:disabled)::before{animation:none}}
 
 /* The second instruction line is part of the instruction, not a footnote. */
 .chapter .work-caption .work-stage-hint{font:600 clamp(.92rem,1.2vw,1.05rem)/1.4 var(--body);opacity:1;max-width:60ch}
@@ -226,12 +195,6 @@ body:has(.opening) .exhibit-menu-trigger{color:#231d28;text-shadow:0 0 3px #fff7
 .telegraph-work{display:flex;flex-direction:column}
 .telegraph-work .morse-prompt{order:-1;font:750 clamp(1.05rem,1.5vw,1.3rem)/1.3 var(--body);margin:.4rem 0 .6rem}
 .telegraph-work .dispatch-to{order:-2}
-.advance-cue[data-held] .auto-bar::after{opacity:.4}
-
-/* 1850 writing: the bench shrinks with the viewport height so the instruction, the page and the whole letter fit without scrolling. */
-@media (min-width:741px){.chapter[data-year="1850"] .chapter-grid:has(.letter-paper) .workbench{width:min(100%,max(440px,calc((100svh - 440px) * 1000 / 520)))}}
-/* Secondary links in the result take the result's own ink, so they keep contrast on dark eras. */
-.delivery-result .explore-invite .link-button{color:inherit}
 
 /* Music volume sits in the Menu under the music switch; no permanent audio panel. */
 .exhibit-menu .music-level{display:grid;gap:.25rem;padding:.45rem 0 .6rem;font:600 .8rem var(--body)}

@@ -19,17 +19,15 @@
   <meta name="twitter:title" content="REACH. — 250 Years of Human Communication">
   <meta name="twitter:description" content="An interactive journey through 250 years of communication technology, exploring how humans have developed different ways to reach each other across distance.">
   <meta name="twitter:image" content="./media/cover-1850-2100.jpg">
-  <link rel="stylesheet" href="./src/style.css">
-  <link rel="stylesheet" href="./src/physical.css">
-  <link rel="stylesheet" href="./src/refinement.css">
-  <link rel="stylesheet" href="./src/exhibition.css">
+  <!-- The earlier sheets sit in one cascade layer; staging.css, unlayered, has the last word. -->
+  <style>@import url("./src/style.css") layer(base);@import url("./src/physical.css") layer(base);@import url("./src/refinement.css") layer(base);@import url("./src/exhibition.css") layer(base);@import url("./src/guidance.css") layer(base);</style>
+  <link rel="stylesheet" href="./src/staging.css">
   <link rel="preload" as="image" href="./media/cover-1850-2100.jpg">
   <link rel="preload" as="font" href="./media/fonts/barlow-condensed-black.woff2" type="font/woff2" crossorigin>
 </head>
 <body>
   <a class="skip" href="#main">Skip to exhibition</a>
   <div id="app"><p class="brand-loading" role="status">REACH<span>.</span></p></div>
-  <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}</script>
   <script type="module" src="./src/app.mjs"></script>
 </body>
 </html>

@@ -46,25 +46,5 @@ summary{cursor:pointer;color:#d7d1c3;font-size:.87rem}
 .signals-list span{padding:3px 7px;border:1px solid #4c4539;color:#cfc4b1;font-size:.71rem}
 .last-outcome{animation:emerge .65s both}
 .last-outcome>p:first-of-type{font-size:clamp(1.3rem,2.1vw,2.1rem);line-height:1.07;letter-spacing:-.03em}
-.anatomy{border:1px solid var(--line);min-width:0}
-.anatomy-top{display:flex;justify-content:space-between;gap:9px;padding:10px 13px;border-bottom:1px solid var(--line)}
-.anatomy-top>span{color:var(--muted);font-size:.8rem}
-.anatomy-stage{background:#101010;overflow:hidden}
-.photo-study{display:grid;justify-items:center;background:#191817;overflow:hidden}
-.photo-wrap{position:relative;transform-origin:center;transition:transform .3s;width:min(100%,680px)}
-.photo-wrap img{max-height:475px;object-fit:contain}
-.zoomed .photo-wrap{transform:scale(1.36)}
-.hotspot{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);background:#171615;color:var(--paper);border:2px solid var(--signal);border-radius:50%;width:33px;height:33px;font:700 .75rem var(--mono);box-shadow:0 3px 10px #0007}
-.hotspot.selected{background:var(--signal);color:#100d0c}
-.system-stage{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(145px,.9fr);align-items:center;padding:12px}
-.system-image{overflow:hidden}.system-image img{aspect-ratio:3/2;object-fit:contain}
-.system-flow{display:grid;gap:8px;padding:12px}
-.system-flow .button{justify-content:start;padding-left:9px;position:relative}
-.system-flow button:not(:last-child)::after{content:'';height:9px;position:absolute;top:100%;left:22px;border-left:1px solid #746556}
-.system-flow .button span{font:500 .72rem var(--mono);color:var(--signal)}
-.anatomy-controls,.component-tabs{padding:10px 13px;border-top:1px solid var(--line)}
-.component-info{padding:13px;border-top:1px solid var(--line)}
-.component-info h2{font-size:1.22rem;font-weight:700}
-.component-info p{margin-top:5px;color:#ccc6b8}
 .reference-links{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:8px}
 .reference-links a{font-size:.78rem;color:#ddd4c2}.reference-links svg,.sources svg{vertical-align:middle}

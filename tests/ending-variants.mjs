@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
+import { eras } from '../src/archive.mjs';
 import { artifactDriver } from './artifact-driver.mjs';
 
 const browser=await chromium.launch({headless:true,executablePath:process.env.EXHIBITION_CHROME||undefined});
@@ -8,16 +9,15 @@ try{
   const click=(id,value)=>page.locator('[data-action="'+id+'"]'+(value?'[data-value="'+value+'"]':'')).first().click();
   const {assist,press}=artifactDriver(page);
   await page.goto(process.env.EXHIBITION_URL||'http://127.0.0.1:5173/');
+  // The signal line is the deliberate way to pass over eras; their messages stay unsent.
   async function advance(year) {
-    await page.locator('main').focus();
-    await page.keyboard.down('Space');
+    await click('jump',String(eras.findIndex(era=>era.year===year)));
     await page.locator('main[data-year="'+year+'"]').waitFor();
-    await page.keyboard.up('Space');
   }
   await click('start');
   await page.locator('[data-profile="sender"]').fill('Ren'); await page.locator('[data-profile="recipient"]').fill('Sol'); await page.locator('[data-onboarding] button[type="submit"]').click();
-  await click('depart');
   for(const year of [1870,1985,2000,2005,2026])await advance(year);
+  await click('enter-era');
   await assist('magsafe');
   await assist('authenticate');
   await click('method','text');
@@ -28,10 +28,12 @@ try{
   await page.locator('[data-transmission]').waitFor({state:'hidden'});
   await page.locator('[data-delivered]').waitFor();
   for(const year of [2040,2100])await advance(year);
+  await click('enter-era');
   await assist('case-tacit');
   await assist('position-tacit');
   await press('calibrate-tacit',800);
-  for(const field of ['person','act','tone'])await page.locator('#intent-'+field).selectOption('0');
+  await click('intent','act:0');
+  await click('intent','tone:0');
   await click('intent-preview');
   await click('transmit','intent');
   await click('skip-dispatch');

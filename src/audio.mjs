@@ -231,14 +231,6 @@ export function transmissionSound(kind,phase,enabled) {
   if(phase===2 || kind==='spatial') note(pitch*(kind==='intent'?1.498:1.25),'sine',length+.05,.05,.16);
 }
 
-export function anatomySound(cue,enabled) {
-  if (!enabled || context?.state!=='running') return;
-  const map={open:[1190,.085],release:[680,.12],guide:[1870,.056],inspect:[2100,.07],close:[770,.105]};
-  const [centre,duration]=map[cue];
-  paper(duration,centre,.45);
-  if(cue==='close' || cue==='release') note(cue==='close'?112:139,'triangle',.14,0,.22);
-}
-
 export function physicalSound(type,enabled) {
   if (!enabled || context?.state!=='running') return;
   const materials = {

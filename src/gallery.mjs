@@ -7,7 +7,7 @@ const pad = n => String(n).padStart(2, '0');
 const arrow = d => `<svg viewBox="0 0 20 20" width="20" height="20" fill="none" aria-hidden="true"><path d="${d < 0 ? 'M12.5 4.5 7 10l5.5 5.5' : 'M7.5 4.5 13 10l-5.5 5.5'}" stroke="currentColor" stroke-width="1.5"/></svg>`;
 const DISPLAY_HEIGHT = 400; // the largest rendered photo height in CSS pixels, used for `sizes`
 
-export function galleryView(year, t) {
+export function galleryView(year, t, onward) {
   const items = gallery[year];
   if (!items?.length) return '';
   const n = items.length;
@@ -28,7 +28,7 @@ export function galleryView(year, t) {
   return `<section class="gallery shell" data-gallery="${year}" aria-roledescription="${t('carousel', '캐러셀')}" aria-labelledby="gallery-title">
     <div class="gallery-head">
       <h2 id="gallery-title">${t('In everyday life.', '일상 속의 소통')}</h2>
-      ${note ? `<p class="gallery-note">${t(...note)}</p>` : ''}
+      <p class="gallery-note"><b>${t('Optional. Use the arrows to look through the photographs.', '선택 사항입니다. 화살표로 사진을 넘겨 보세요.')}</b> ${note ? t(...note) : ''}</p>
       <div class="gallery-controls">
         <span class="gallery-count" aria-hidden="true"><b data-gallery-index>01</b> / ${pad(n)}</span>
         <button type="button" class="gallery-step" data-gallery-step="-1" aria-label="${t('Previous photograph', '이전 사진')}" disabled>${arrow(-1)}</button>
@@ -36,6 +36,7 @@ export function galleryView(year, t) {
       </div>
     </div>
     <div class="gallery-track" tabindex="0" role="group" aria-label="${t(`Photographs, ${n} in total. Use the arrow keys to move.`, `사진 ${n}장. 화살표 키로 이동하세요.`)}">${slides}</div>
+    <div class="gallery-foot"><button type="button" class="button quiet" data-action="to-device">${onward ? t('↑ Back to the result', '↑ 결과로 돌아가기') : t('↑ Back to the device', '↑ 기기로 돌아가기')}</button>${onward ? `<button type="button" class="button primary" data-action="advance">${onward.label}</button>` : ''}</div>
     <p class="sr-only" role="status" aria-live="polite" data-gallery-status data-template="${t('Photograph {i} of {n}', '{n}장 중 {i}번째 사진')}"></p>
   </section>`;
 }

@@ -20,7 +20,9 @@ export function cablePath([a,b],[x,y],type,seated=false) {
   if (type==='binding' || type==='line') x-=36;
   const bend=120;
   const rest = Math.min(height+40,Math.max(b,y)+bend);
-  return `M ${a} ${b} C ${a+138} ${rest}, ${x-106} ${rest}, ${x} ${y}`;
+  // The cable runs in from beyond the edge of the picture, so it never ends in mid-air.
+  const lead=`M -700 ${b-30} C -420 ${b-30}, ${a-150} ${b-(rest-b)*1.1}, ${a} ${b}`;
+  return `${lead} C ${a+138} ${rest}, ${x-106} ${rest}, ${x} ${y}`;
 }
 
 export function fits(step,point,passed) {
@@ -86,7 +88,8 @@ export function createManipulation(root,{configured,ready,complete,refuse}) {
     return active;
   }
 
-  function finish(accepted) {
+  // reason: 'tap' (not dragged), 'wrong' (another socket), 'far' (missed the target), 'early' (hold released), 'off' (press slid away)
+  function finish(accepted,reason) {
     if (!active || active.settling) return;
     const g=active;
     if (frame!==undefined) cancelAnimationFrame(frame);
@@ -109,7 +112,7 @@ export function createManipulation(root,{configured,ready,complete,refuse}) {
       else {
         clear();
         if (accepted) complete(g.step);
-        else refuse(g.step);
+        else refuse(g.step,reason);
       }
     }
     frame=requestAnimationFrame(animate);
@@ -166,12 +169,13 @@ export function createManipulation(root,{configured,ready,complete,refuse}) {
     if (!g || g.pointer!==event.pointerId || g.settling) return;
     if (g.step.press) {
       const inside=distance(point(event,g.stage),g.step.from)<85;
-      finish(inside);
+      finish(inside,'off');
     } else {
       const release=point(event,g.stage).map((value,i)=>value-g.offset[i]);
       if (g.step.axis==='x') release[1]=g.step.from[1];
       if (g.step.axis==='y' || g.step.slide) release[0]=g.step.from[0];
-      finish(fits(g.step,release,g.passed));
+      const near=g.step.to && g.step.wrong?.some(other=>distance(other,release)<distance(g.step.to,release));
+      finish(fits(g.step,release,g.passed),g.step.hold?'early':distance(release,g.step.from)<14?'tap':near?'wrong':'far');
     }
   });
   for (const type of ['pointercancel','lostpointercapture']) root.addEventListener(type,event=>{

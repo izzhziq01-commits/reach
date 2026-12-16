@@ -2,10 +2,7 @@
 
 All exhibit media is stored under `public/media/` and copied into the static build. The exhibition loads these local files. Brand references identify their historical exemplars.
 
-## 3D models and library
-
-- **Procedural 3D models** (`src/viewer3d/models/`) are original code written for this exhibition. They use no external model files, scans or textures. Printed text on them (dial numbers, address, screens, cards) and their surface detail (brass patina and scratches, brushed steel, plastic grain and handling marks, paper fibre, circuit traces, glass smudges) are drawn at run time onto canvases by `src/viewer3d/surfaces.mjs`. The models are interpretations: interiors are plausible, not engineering drawings. They carry no maker's logo or wordmark. Proportions follow the reference photographs listed below (Chester key, Model 500, the grey 3310) and the project's own concept images for 2040 and 2100.
-- **Three.js 0.187.0** (MIT licence, © 2010–2025 three.js authors) is vendored from `node_modules/three` into `dist/vendor/three/` with its `LICENSE`. Only `three.module.js`, `three.core.js`, OrbitControls, RoundedBoxGeometry, RoomEnvironment and the post-processing files needed for ambient occlusion (EffectComposer, RenderPass, GTAOPass, OutputPass and the passes and shaders they import) are shipped.
+The device-anatomy models, the seven Nokia part layers and the three `*-inside.jpg` studies were retired on 2026-12-15 with Explore inside. They remain in git history. Source photographs the site no longer requests stay in `public/media/` and are left out of the build (`unshipped` in `scripts/build.mjs`).
 
 ## Photographs and references
 

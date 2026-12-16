@@ -13,9 +13,8 @@ createServer(async (request, response) => {
     const url = new URL(request.url, 'http://localhost');
     const pathname = decodeURIComponent(url.pathname);
     const route = pathname === '/' ? '/index.html' : pathname;
-    const vendor = !production && route.startsWith('/vendor/three/');
-    const base = vendor ? resolve('node_modules/three') : !production && route.startsWith('/media/') ? resolve(root, 'public') : root;
-    const file = resolve(base, '.' + (vendor ? route.slice('/vendor/three'.length) : route));
+    const base = !production && route.startsWith('/media/') ? resolve(root, 'public') : root;
+    const file = resolve(base, '.' + route);
     const type = types[extname(file)];
     if (!file.startsWith(base + sep) || !type || !(await stat(file)).isFile()) {
       response.writeHead(404).end();

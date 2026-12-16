@@ -1,23 +1,11 @@
-import { cp, mkdir, copyFile, readFile, writeFile } from 'node:fs/promises';
-import { dirname, posix } from 'node:path';
+import { cp, mkdir, copyFile, readFile, rm, writeFile } from 'node:fs/promises';
 
-// Addons the viewer imports. Their own relative imports are followed and copied too.
-const addonEntries = [
-  'controls/OrbitControls.js', 'geometries/RoundedBoxGeometry.js', 'environments/RoomEnvironment.js',
-  'postprocessing/EffectComposer.js', 'postprocessing/RenderPass.js', 'postprocessing/GTAOPass.js', 'postprocessing/OutputPass.js'
-];
-async function addonClosure(entries) {
-  const found = new Set();
-  const visit = async file => {
-    if (found.has(file)) return;
-    found.add(file);
-    const source = await readFile('node_modules/three/examples/jsm/' + file, 'utf8');
-    for (const [, target] of source.matchAll(/from\s+'(\.{1,2}\/[^']+)'/g)) await visit(posix.normalize(posix.join(posix.dirname(file), target)));
-  };
-  for (const entry of entries) await visit(entry);
-  return [...found].map(file => 'examples/jsm/' + file);
-}
-const vendorFiles = ['build/three.module.js', 'build/three.core.js', 'LICENSE', ...await addonClosure(addonEntries)];
+// Source photographs and earlier studies kept in public/ for their credits and edits. The site never requests them.
+export const unshipped = new Set([
+  'cord.jpg', 'desktop.jpg', 'iphone-front.jpg', 'iphone-layout.jpg', 'minji.jpg', 'modern.jpg', 'nokia-front.jpg',
+  'nokia-layout.jpg', 'nokia-portrait.jpg', 'relay.jpg', 'rotary-reference.jpg', 'rotary-v2.jpg', 'scene-reveal.jpg',
+  'sms.jpg', 'spatial-anatomy.jpg', 'spatial.jpg', 'tacit-anatomy.jpg', 'tacit.jpg', 'touch.jpg', 'objects/rotary-bed.webp'
+].map(file => 'public/media/' + file));
 
 async function buildIndex() {
   if (!process.env.REACH_PUBLIC_URL) return copyFile('index.html','dist/index.html');
@@ -33,14 +21,11 @@ async function buildIndex() {
     .replace('  <meta property="og:type"',`  <meta property="og:url" content="${url.href}">\n  <meta property="og:type"`));
 }
 
+await rm('dist', { recursive: true, force: true }); // removed features must not linger in the build
 await mkdir('dist', { recursive: true });
 await Promise.all([
   cp('src', 'dist/src', { recursive: true }),
-  cp('public/media', 'dist/media', { recursive: true }),
-  buildIndex(),
-  ...vendorFiles.map(async file => {
-    await mkdir(dirname('dist/vendor/three/' + file), { recursive: true });
-    await copyFile('node_modules/three/' + file, 'dist/vendor/three/' + file);
-  })
+  cp('public/media', 'dist/media', { recursive: true, filter: source => !unshipped.has(source) }),
+  buildIndex()
 ]);
 process.stdout.write('Production files in dist/\n');

@@ -7,7 +7,6 @@ import { observedSignals } from '../src/devices.mjs';
 import { calendarAt, chargeDuration, createTraveler, crossingDuration } from '../src/travel.mjs';
 import { cablePath, fits } from '../src/manipulation.mjs';
 import { setups } from '../src/physical-scenes.mjs';
-import { nokiaLayout } from '../src/anatomy.mjs';
 import { transmissionFor } from '../src/transmission.mjs';
 import { pulseSymbol, morseWord } from '../src/early-devices.mjs';
 import { createSession, measureAction, progress, tap, backspace, fictionalNumber } from '../src/session.mjs';
@@ -53,12 +52,10 @@ test('elapsed time excludes idle gaps, and reset creates independent state', () 
   assert.equal(chapter.delivery,null);
   chapter.visited = true;
   chapter.reflection = 0;
-  chapter.discoveries.push(0);
   assert.equal(progress(chapter),'visited');
   chapter.completed = true;
   assert.equal(progress(chapter),'completed');
   assert.equal(progress(session.chapters[1]),'unexplored');
-  assert.deepEqual(createSession().chapters[0].discoveries,[]);
   assert.equal(createSession().profile.sender,'');
   assert.equal(fictionalNumber,'5550135');
 });
@@ -68,7 +65,6 @@ test('the eight primary chapters and four archive chapters remain separate', () 
   assert.deepEqual(archivedEras.map(e=>e.year),[1920,1995,2015,2070]);
   assert.deepEqual(eras.filter(e=>e.future).map(e=>e.year),[2040,2100]);
   for(const era of eras) {
-    assert.ok(era.components.length>=3);
     assert.ok(era.signals.every(i=>i<signals.length && ![9,10].includes(i)));
     assert.ok(era.source.every(id=>facts[id]));
   }
@@ -107,13 +103,6 @@ test('travel reverses under the threshold and waits for release after one adjace
   assert.deepEqual(landed,[1,2]);
   assert.equal(traveler.state(),'idle');
   assert.equal(calendarAt(eras,0.5),1860);
-});
-
-test('photographic anatomy separates distinct verified components and reassembles in reverse', () => {
-  assert.equal(new Set(nokiaLayout(100).map(part=>part.x)).size,7);
-  assert.ok(nokiaLayout(25)[0].x < nokiaLayout(0)[0].x);
-  for (const percent of [25,50,75,100]) assert.notDeepEqual(nokiaLayout(percent),nokiaLayout(percent-25));
-  assert.ok(nokiaLayout(0).every(part=>part.x===50));
 });
 
 test('transmissions have localized departure, relay and arrival phases for every scenario', () => {

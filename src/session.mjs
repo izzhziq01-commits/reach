@@ -4,11 +4,11 @@ export const fictionalNumber = '5550135';
 export const idleCutoff = 5000;
 
 export function createSession() {
-  return { view: 'home', index: 0, mode: 'use', message: '', originalLetter: '', profile: { sender:'', recipient:'' },
+  return { view: 'home', index: 0, message: '', originalLetter: '', profile: { sender:'', recipient:'' },
     chapters: Array.from({length: eras.length}, () => ({
       visited: false, completed: false, actions: 0, active: 0, method: '', delivery: null,
-      discoveries: [], stage: 0, draft: '', sent: '', digits: '', book: false,
-      pending: null, attachment: '', signal: '', component: 0, explode: 0, pagerDoor: 0, isolate: false, zoom: false, tone: '', morse: [], physical: 0, booting: false, marks:'', opened:false
+      stage: 0, draft: '', sent: '', digits: '', book: false,
+      pending: null, attachment: '', signal: '', tone: '', morse: [], physical: 0, booting: false, marks:'', opened:false, entered:false, justDone:''
     })) };
 }
 

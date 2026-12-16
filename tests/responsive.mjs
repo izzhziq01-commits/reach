@@ -3,6 +3,7 @@ import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { artifactDriver } from './artifact-driver.mjs';
 import { eras } from '../src/archive.mjs';
+import { setups } from '../src/physical-scenes.mjs';
 
 const url=process.env.EXHIBITION_URL || 'http://127.0.0.1:5173/';
 const browser=await chromium.launch({headless:true,executablePath:process.env.EXHIBITION_CHROME || undefined});
@@ -71,22 +72,19 @@ try{
   await page.locator('[data-profile="recipient"]').fill('박별이 · 아주 긴 이름 (보스턴)'.repeat(3));
   await shot('mobile-ko-onboarding');
   await page.locator('[data-onboarding] [type="submit"]').click();
-  await click('depart');
   await click('enter-era');
   await shot('mobile-ko-1850-start');
   await touchDrag('pen');
   await page.locator('#draft').fill('언젠가 만나고 싶어요.');
   await fits(390,1850);
   await shot('mobile-ko-1850-paper');
-  for(const id of ['fold','letter','seal','turn-envelope','address','stamp','post'])await assist(id);
+  for(const id of ['fold','letter','seal','turn-envelope','stamp','post'])await assist(id);
   assert.match(await page.locator('[data-dispatch-route]').innerText(),/리버풀 → 보스턴.*핼리팩스/);
   await click('skip-dispatch');
   assert.match(await page.locator('[data-delivered]').innerText(),/14일/);
   for(const era of eras.slice(1)){
-    await page.locator('main').focus();
-    await page.keyboard.down('Space');
+    await click('jump',String(eras.indexOf(era)));
     await page.locator('main[data-year="'+era.year+'"]').waitFor();
-    await page.keyboard.up('Space');
     await click('enter-era');
     for(const width of [320,390,768,1440]){
       await page.setViewportSize({width,height:844});
@@ -111,29 +109,51 @@ try{
     }
     if(era.year===1985){await assist('line');await assist('handset');await fits(390,era.year);await shot('mobile-ko-1985-dial');}
     if(era.year===2000){
-      await click('mode','inside');
-      await page.locator('[data-explode-range]').press('End');
-      await fits(390,era.year);
-      await shot('mobile-ko-2000-anatomy');
-      await click('mode','use');
       for(const id of ['rear-cover','sim','battery','close-cover','inspect','power']){
         assert.equal(await workbench.getAttribute('data-step'),id);
         if(id==='power')await shot('mobile-ko-nokia-front');
         if(id==='rear-cover') await touchDrag(id);
         else await assist(id);
       }
-      for(const stage of ['2','3','4'])await click('stage',stage);
+      for(const stage of ['2','4'])await click('stage',stage);
       await click('transmit','sms');
       await click('skip-dispatch');
       assert.match(await page.locator('[data-delivered]').innerText(),/10초/);
     }
-    if(era.year===2100){
-      // Comparison is reached from Explore inside (or the delivery result); there is no persistent tab bar.
-      await click('mode','inside');
-      await click('mode','compare');
-      await fits(390,era.year);
-      assert.equal(await page.locator('[data-comparison-year]').count(),8);
-      await shot('mobile-ko-time-comparison');
+  }
+  // On a phone the controls always start below the device picture, and gesture labels stay inside the bench.
+  const clear=async label=>assert.deepEqual(await page.evaluate(()=>{
+    const problems=[],grid=document.querySelector('.chapter-grid');
+    const panel=grid.querySelector('.device-panel,[data-delivered]')?.getBoundingClientRect();
+    if(panel&&!grid.matches('.wearer-view'))for(const part of grid.querySelectorAll('.artifact img')){
+      const box=(part.closest('.rotary-specimen')||part).getBoundingClientRect(); // the dial photograph is cropped by its frame
+      if(box.height&&Math.min(box.bottom,panel.bottom)-Math.max(box.top,panel.top)>4)problems.push((part.className||'picture')+' covers the panel by '+Math.round(box.bottom-panel.top));
+    }
+    const bench=grid.querySelector('.workbench')?.getBoundingClientRect();
+    if(bench)for(const tag of grid.querySelectorAll('.cue-hand b,.work-target b')){
+      const box=tag.getBoundingClientRect();
+      if(box.width&&(box.left<bench.left-1||box.right>bench.right+1||box.top<bench.top-1||box.bottom>bench.bottom+1))problems.push(tag.textContent+' is cut off');
+    }
+    return problems;
+  }),[],label);
+  for(const language of ['ko','en'])for(const width of [390,320]){
+    await page.evaluate(value=>localStorage.setItem('disconnected-language',value),language);
+    await page.setViewportSize({width,height:844});
+    await page.goto(url); await page.reload();
+    await click('start');
+    await page.locator('[data-profile="sender"]').fill('Ren');await page.locator('[data-profile="recipient"]').fill('Sol');
+    await page.locator('[data-onboarding] [type="submit"]').click();
+    for(const [index,era] of eras.entries()){
+      if(index)await click('jump',String(index));
+      await page.locator('main[data-year="'+era.year+'"]').waitFor();
+      await click('enter-era');
+      for(const step of setups[era.year]){
+        if(era.year===1850&&step.id==='fold')await page.locator('#draft').fill('Hi');
+        await clear([language,width,era.year,step.id].join(' '));
+        await assist(step.id);
+      }
+      if(era.year===1850)await click('skip-dispatch');
+      else await clear([language,width,era.year,'device'].join(' '));
     }
   }
   assert.deepEqual(errors,[]);
