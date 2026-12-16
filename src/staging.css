@@ -179,7 +179,15 @@ html[lang=ko] :is(#work-instruction,.device-instruction,.morse-prompt,.keypad-hi
 .morse-assist summary{font:650 1rem/1.4 var(--body);color:inherit}
 .morse-assist .button{margin-right:1.2rem;font-size:1.2rem}
 .chapter .device-panel .tape-send{box-shadow:none;background:#f4e2b4;color:#2c1b12;clip-path:none;font:700 clamp(1.1rem,1.5vw,1.4rem) var(--mono);min-height:60px;padding:.7em 1em}
-.tape-send:hover{background:#fff3cf}
+.chapter .device-panel .tape-action{position:relative;align-self:stretch}
+.chapter .device-panel .tape-action .tape-send{width:100%;background:var(--cue);color:#1f161c;outline:3px solid var(--cue-light);outline-offset:0;min-height:72px;padding-right:5.2rem;cursor:pointer}
+.chapter .device-panel .tape-action .tape-send:is(:hover,:focus-visible){background:#fff3cf}
+.chapter .device-panel .tape-action .tape-send:focus-visible{outline-width:5px}
+.tape-action .cue-hand{left:auto;right:1.5rem;top:1.5rem;width:2.5rem;margin:0}
+@media(prefers-reduced-motion:no-preference){
+  .tape-action .tape-send:not(:hover,:focus-visible){animation:menu-ask 1.5s ease-in-out infinite}
+  .tape-action .cue-hand,.tape-action .cue-hand i{animation-iteration-count:infinite}
+}
 @media(min-width:900px){
   .chapter[data-year="1870"] .chapter-grid.use:not(.preparing) .device-panel{align-self:flex-end;width:min(34vw,36rem)}
   .chapter[data-year="1870"] .chapter-grid.use:not(.preparing) .artifact{inset:auto auto 7svh -3vw;width:64vw}
@@ -436,6 +444,9 @@ html[lang=ko] .era-opening h2{margin-top:.5em}
 .gallery-kind,.gallery-item[data-kind] .gallery-kind{font:500 var(--t-small)/1.3 var(--body);letter-spacing:0;text-transform:none;color:inherit}
 .gallery-credit{font:400 .82rem/1.4 var(--body);color:inherit;opacity:.86}
 
+/* A picture being fetched again stays invisible instead of showing the browser's broken-image mark. */
+img[data-waiting]{opacity:0}
+
 /* ───────── The closing scene: eight lights of different length, then one sentence ───────── */
 #app:has(.ending-page){background:#1d1522;min-height:100svh}
 #app:has(.ending-page) .exhibit-tools{color:#fff5df}
@@ -451,7 +462,7 @@ html[lang=ko] .era-opening h2{margin-top:.5em}
 .ending-comparison>p{order:1;font:500 var(--t-small)/1.4 var(--body);color:inherit;text-align:right}
 .ending-comparison .replay-invite{order:0;font:750 var(--t-text)/1.3 var(--body);text-align:left}
 .ending-comparison ol{order:2;grid-column:1/-1;margin:2rem 0 0}
-.ending-comparison .time-row{grid-template-columns:84px minmax(19rem,.9fr) minmax(0,2fr) 7.6rem 8.6rem;gap:0 clamp(.8rem,1.8vw,2rem);align-items:center;padding:.28rem 0;border:0;min-height:60px}
+.ending-comparison .time-row{grid-template-columns:84px minmax(19rem,.9fr) minmax(0,2fr) 7.6rem 2.6rem;gap:0 clamp(.8rem,1.8vw,2rem);align-items:center;padding:.28rem 0;border:0;min-height:60px}
 .ending-comparison .time-row:last-child{border:0}
 .ending-thumbnail{width:84px;height:52px;background:none;overflow:hidden}
 .time-identity{align-items:center;gap:1rem;font:600 1.05rem/1.2 var(--body)}
@@ -464,10 +475,11 @@ html[lang=ko] .era-opening h2{margin-top:.5em}
 .delivery-scale b{top:50%;bottom:auto;translate:0 -50%;height:6px;min-width:6px;background:#ff9a6e}
 .ending-comparison .time-total{text-align:right;font:900 clamp(1.3rem,1.9vw,1.95rem)/1 var(--display);white-space:nowrap}
 .ending-comparison .replay-era{padding:0;align-items:center}
-.ending-comparison .replay-era span{font:650 var(--t-small)/1 var(--body);padding:0;text-underline-offset:.32em;text-decoration-thickness:1px}
+.ending-comparison .replay-era svg{width:1.6rem;margin-right:.5rem;overflow:visible;fill:none;stroke:currentColor;stroke-width:2;opacity:.8}
+@media(prefers-reduced-motion:no-preference){.ending-comparison .replay-era svg{transition:transform .18s ease-out}}
 .ending-comparison .time-row:hover,.ending-comparison .time-row:focus-within{background:#ff7a4524}
-.ending-comparison .time-row:hover .replay-era span{text-decoration-thickness:3px}
-.ending-comparison .time-row:hover .time-identity>strong{color:#ff9a6e}
+.ending-comparison .time-row:is(:hover,:focus-within) .replay-era svg{transform:translateX(.2rem);color:#ff9a6e;opacity:1}
+.ending-comparison .time-row:is(:hover,:focus-within) .time-identity>strong{color:#ff9a6e}
 .ending-message{border:0;padding:0;margin:clamp(4rem,14svh,9rem) 0 0;max-width:44rem}
 .ending-message figcaption{font:500 var(--t-small) var(--body);text-transform:none}
 .ending-message blockquote{font-size:clamp(1.4rem,2.2vw,2.2rem)}
@@ -480,13 +492,13 @@ html[lang=ko] .closing-signature .closing-tagline{font-size:clamp(2.2rem,5.4vw,6
 @media(max-width:899px){
   .time-comparison.ending-comparison{display:block}
   .ending-comparison>p{text-align:left;margin-top:.4rem}
-  .ending-comparison .time-row{grid-template-columns:64px minmax(0,1fr) auto;gap:.15rem .9rem;padding:.8rem 0 2.6rem}
+  .ending-comparison .time-row{grid-template-columns:64px minmax(0,1fr) auto 1.3rem;gap:.15rem .9rem;padding:.8rem 0}
   .ending-comparison .ending-thumbnail{width:64px;grid-column:1;grid-row:1/3}
   .ending-comparison .time-identity{grid-column:2;grid-row:1;flex-wrap:wrap;gap:0 .7rem}
   .ending-comparison .time-total{grid-column:3;grid-row:1}
-  .ending-comparison .delivery-scale{grid-column:2/-1;grid-row:2;height:14px;min-height:0}
+  .ending-comparison .delivery-scale{grid-column:2/4;grid-row:2;height:14px;min-height:0}
   .time-row:first-child .delivery-scale i small{display:none}
-  .ending-comparison .replay-era{align-items:flex-end;padding-bottom:.8rem}
+  .ending-comparison .replay-era svg{width:1.2rem;margin-right:.4rem}
 }
 
 /* ───────── Below 900px the picture and the words take turns, on the same unbroken surface ───────── */

@@ -1,3 +1,5 @@
+import { hand } from './physical-view.mjs';
+
 export const morseWord = ['--', '.', '.', '-'];
 export const dashThreshold = 285;
 export const pulseSymbol = duration => duration < dashThreshold ? '.' : '-';
@@ -20,7 +22,7 @@ export function earlyDevice(year, s, {t,b,escape}) {
             return `<b data-mark="${mark}" class="${entered?'entered':active?'expected':''}" aria-label="${t(mark==='.'?'Dot':'Dash',mark==='-'?'선':'점')}">${glyph(mark)}</b>`;
           }).join('')}</span>
         </li>`).join('')}</ol>
-      ${ready?`<p class="device-instruction">${t('The word is ready. Press Send telegram.','단어가 완성됐어요. 전보 보내기를 누르세요.')}</p>`+b('transmit','MEET · Send telegram','MEET · 전보 보내기','morse-tape tape-send','telegram'):
+      ${ready?`<p class="device-instruction">${t('The word is ready. Press Send telegram.','단어가 완성됐어요. 전보 보내기를 누르세요.')}</p><div class="tape-action">${b('transmit','MEET · Send telegram','MEET · 전보 보내기','morse-tape tape-send','telegram')}<span class="cue-hand cue-press" aria-hidden="true"><i></i>${hand}</span></div>`:
         `<p id="morse-prompt" class="morse-prompt" role="status">${s.signal==='code'?`<span class="step-error">${expected==='-'?t('That was too short for a dash.','선으로는 너무 짧았어요.'):t('That was too long for a dot.','점으로는 너무 길었어요.')}</span> `:''}${expected==='-'?t('Hold the highlighted telegraph button until the ring fills, then let go.','표시된 전신기 버튼을 원이 찰 때까지 길게 누른 다음 떼세요.'):t('Tap the highlighted telegraph button briefly, once.','표시된 전신기 버튼을 짧게 한 번 누르세요.')}</p>
         <div class="morse-legend"><span><b>·</b> ${t('Dot: short tap','점: 짧게 누르기')}</span><span><b>—</b> ${t('Dash: hold','선: 길게 누르기')}</span></div>
         <details class="morse-assist" ${s.morseAssist?'open':''}><summary>${t('Use simple buttons instead','간단한 버튼으로 입력하기')}</summary>

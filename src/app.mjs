@@ -4,6 +4,7 @@ import { createSession, fictionalNumber, measureAction, tap, backspace } from '.
 import { arm, silence, feedback, soundscape, pauseSound, transmissionSound, closingSound, physicalSound } from './audio.mjs';
 import { dialLimit } from './hardware-view.mjs';
 import { renderView, advanceCue } from './views.mjs';
+import { retryImages } from './image-retry.mjs';
 import { syncIntentionWave } from './intention-wave.mjs';
 import { initGallery, captureGallery, restoreGallery } from './gallery.mjs';
 import { escape, intentFields } from './devices.mjs';
@@ -959,4 +960,5 @@ document.addEventListener('visibilitychange',()=>{ musicHidden(document.hidden);
 window.addEventListener('blur',interrupt);
 window.addEventListener('focus',resumeScene);
 window.addEventListener('pagehide',interrupt);
+retryImages();
 render();

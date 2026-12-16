@@ -49,7 +49,7 @@ export function timeComparison(chapters,eras,t) {
         <div class="time-identity"><strong>${era.year}</strong><div>${deliveryTitle(era,t)}<small>${label}</small></div></div>
         <div class="delivery-scale" aria-hidden="true">${ticks.map(([value,en,ko])=>`<i style="left:${position(value)}%"><small>${t(en,ko)}</small></i>`).join('')}<b style="width:${position(seconds)}%"></b></div>
         <div class="time-total"><b>${formatDuration(seconds,t('en','ko'),true)}</b></div>
-        <button type="button" class="replay-era" data-action="replay" data-value="${i}" aria-label="${t(`Experience ${era.year} again`,`${era.year} 다시 체험하기`)} · ${deliveryTitle(era,t)}"><span>${t('Experience again','다시 체험')} ›</span></button>
+        <button type="button" class="replay-era" data-action="replay" data-value="${i}" aria-label="${t(`Experience ${era.year} again`,`${era.year} 다시 체험하기`)} · ${deliveryTitle(era,t)}"><svg viewBox="0 0 24 16" aria-hidden="true"><path d="M1 8h21M15.5 1.5 22 8l-6.5 6.5"/></svg></button>
       </li>`;
     }).join('')}</ol>
   </section>`;

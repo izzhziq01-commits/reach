@@ -118,7 +118,7 @@ function workspace(year,chapter,id,t) {
 }
 
 // A hand performs the gesture the step needs: it drags along the route, clicks once, or presses and stays down.
-const hand='<svg viewBox="0 0 24 26" aria-hidden="true"><path d="M8.6 13V4.2a1.7 1.7 0 0 1 3.4 0v6.2-.9a1.6 1.6 0 0 1 3.2 0v1.3-.4a1.5 1.5 0 0 1 3 0v1.2a1.4 1.4 0 0 1 2.8 0V17a7 7 0 0 1-7 7h-1.3a7 7 0 0 1-5.4-2.5L3.2 16a1.7 1.7 0 0 1 2.5-2.3L8.6 16z"/></svg>';
+export const hand='<svg viewBox="0 0 24 26" aria-hidden="true"><path d="M8.6 13V4.2a1.7 1.7 0 0 1 3.4 0v6.2-.9a1.6 1.6 0 0 1 3.2 0v1.3-.4a1.5 1.5 0 0 1 3 0v1.2a1.4 1.4 0 0 1 2.8 0V17a7 7 0 0 1-7 7h-1.3a7 7 0 0 1-5.4-2.5L3.2 16a1.7 1.7 0 0 1 2.5-2.3L8.6 16z"/></svg>';
 function gestureCue(step,t) {
   const [word,style]=step.hold?[t('Press and hold','길게 누르기'),'hold']:step.to?[t('Drag','끌기'),'drag']:[t('Click','누르기'),'press'];
   const at=`--x:${step.from[0]/10}%;--y:${step.from[1]/5.2}%`;
