@@ -17,7 +17,7 @@ This page lists everything the published website shows or plays. A shorter versi
 | 2000 Nokia 3310, battery compartment | Multicherry | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | [Nokia_3310_grey_inside_without_battery_or_SIM.jpg](https://commons.wikimedia.org/wiki/File:Nokia_3310_grey_inside_without_battery_or_SIM.jpg) | Background removed |
 | 2000 battery and SIM card | screw badluck, retouched by Ubcule | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/) | [Nokia_3310_disassembled_(filtered)_(no_border).jpg](https://commons.wikimedia.org/wiki/File:Nokia_3310_disassembled_\(filtered\)_\(no_border\).jpg) | Two parts cut out |
 
-**ShareAlike.** The adapted cut-outs in `media/objects/` keep the licence of the photograph they come from. Anyone may reuse them under those terms. The submission thumbnails and `media/social-preview.jpg` show the website, including some of these cut-outs; those parts stay under the same licences.
+**ShareAlike.** The adapted cut-outs in `media/objects/` keep the licence of the photograph they come from. Anyone may reuse them under those terms. `media/social-preview.jpg` shows the website, including some of these cut-outs, and `thumbnail.jpg` uses the 1985 telephone receiver (Infrogmation of New Orleans, CC BY-SA 3.0; background removed, rotated and cropped). Those parts stay under the same licences.
 
 ## 2. Photographs, paintings and engravings in “In everyday life.”
 
